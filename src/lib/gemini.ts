@@ -43,39 +43,46 @@ async function callOpenAICompatibleFallback(
       ? params.contents
       : JSON.stringify(params.contents);
 
-  const res = await fetch(url, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      model,
-      temperature: params.config?.temperature ?? 0.3,
-      ...(isJson ? { response_format: { type: "json_object" } } : {}),
-      messages: [
-        ...(systemInstruction
-          ? [
-              {
-                role: "system",
-                content: isJson
-                  ? `${systemInstruction}\nWrite in clear, warm, everyday English. Return valid JSON only matching this exact schema: ${JSON.stringify(params.config?.responseSchema ?? {})}`
-                  : `${systemInstruction}\nWrite in clear, warm, everyday English.`,
-              },
-            ]
-          : []),
-        { role: "user", content: userContent },
-      ],
-    }),
-  });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), MODEL_TIMEOUT_MS);
+  try {
+    const res = await fetch(url, {
+      method: "POST",
+      signal: controller.signal,
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model,
+        temperature: params.config?.temperature ?? 0.3,
+        ...(isJson ? { response_format: { type: "json_object" } } : {}),
+        messages: [
+          ...(systemInstruction
+            ? [
+                {
+                  role: "system",
+                  content: isJson
+                    ? `${systemInstruction}\nWrite in clear, warm, everyday English. Return valid JSON only matching this exact schema: ${JSON.stringify(params.config?.responseSchema ?? {})}`
+                    : `${systemInstruction}\nWrite in clear, warm, everyday English.`,
+                },
+              ]
+            : []),
+          { role: "user", content: userContent },
+        ],
+      }),
+    });
 
-  if (!res.ok) {
-    const errText = await res.text();
-    throw new Error(`Groq API error (${res.status}): ${errText}`);
+    if (!res.ok) {
+      const errText = await res.text();
+      throw new Error(`Fallback API error (${res.status}): ${errText}`);
+    }
+
+    const data = await res.json();
+    return { text: data.choices?.[0]?.message?.content ?? "" };
+  } finally {
+    clearTimeout(timer);
   }
-
-  const data = await res.json();
-  return { text: data.choices?.[0]?.message?.content ?? "" };
 }
 
 /**

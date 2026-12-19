@@ -13,7 +13,7 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const publicInsights = Array.isArray(body.publicInsights)
-      ? body.publicInsights
+      ? body.publicInsights.slice(0, 25)
       : [];
 
     if (publicInsights.length === 0) {

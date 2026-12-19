@@ -16,7 +16,9 @@ Each goal MUST tie directly to an identified pattern, turning point, or blind sp
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const insights = Array.isArray(body.insights) ? body.insights : [];
+    const insights = Array.isArray(body.insights)
+      ? body.insights.slice(0, 25)
+      : [];
 
     if (insights.length === 0) {
       return NextResponse.json(
