@@ -8,6 +8,8 @@ import {
 import { sanitizeText } from "@/lib/sanitize";
 import { hashDataset, setCachedDatasetDigest } from "@/lib/contextBudget";
 import { AnalyzeRequestSchema } from "@/lib/schemas";
+import { requireSession } from "@/lib/auth-guard";
+import { SAMPLE_CSV, SAMPLE_JOURNAL } from "@/lib/sampleData";
 
 const ANALYSIS_SYSTEM_PROMPT = `You are the Year-in-Review Analyst, an honest, evidence-grounded analytical engine.
 Your job is to transform a person's or team's raw year-in-review data (CSV activity logs and/or freeform journal notes) into a rigorous, truthful reflection.
@@ -27,6 +29,9 @@ STRICT RULES:
  */
 export async function POST(req: NextRequest) {
   try {
+    const auth = await requireSession();
+    if (auth.response) return auth.response;
+
     const rawBody = await req.json();
     const parsedBody = AnalyzeRequestSchema.safeParse(rawBody);
     if (!parsedBody.success) {
@@ -37,6 +42,21 @@ export async function POST(req: NextRequest) {
     }
     const csvRawText = sanitizeText(parsedBody.data.csvRawText);
     const journalNotes = sanitizeText(parsedBody.data.journalNotes);
+
+    if (auth.session.role === "guest") {
+      const isSample =
+        csvRawText === SAMPLE_CSV.trim() &&
+        journalNotes === SAMPLE_JOURNAL.trim();
+      if (!isSample) {
+        return NextResponse.json(
+          {
+            error:
+              "Guest mode supports sample data only. Sign in with Google to analyze your own files.",
+          },
+          { status: 403 }
+        );
+      }
+    }
 
     if (!csvRawText && !journalNotes) {
       return NextResponse.json(

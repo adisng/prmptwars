@@ -26,6 +26,8 @@ describe("client-side security scan", () => {
       const content = fs.readFileSync(file, "utf8");
       expect(content).not.toContain("GEMINI_API_KEY");
       expect(content).not.toContain("GROQ_API_KEY");
+      expect(content).not.toContain("AUTH_SECRET");
+      expect(content).not.toContain("AUTH_GOOGLE_SECRET");
     }
   });
 });

@@ -8,6 +8,7 @@ import {
   trimHistoryToBudget,
 } from "@/lib/contextBudget";
 import { ChatRequestSchema } from "@/lib/schemas";
+import { requireSession } from "@/lib/auth-guard";
 
 const CHAT_SYSTEM_PROMPT = `You are the Year-in-Review Analyst answering follow-up questions about the user's year.
 Ground every answer in specific evidence (dates, categories, quotes) from the provided dataset and prior analysis.
@@ -20,6 +21,9 @@ Keep responses concise, structured, and direct.`;
  */
 export async function POST(req: NextRequest) {
   try {
+    const auth = await requireSession();
+    if (auth.response) return auth.response;
+
     const rawBody = await req.json();
     const parsedBody = ChatRequestSchema.safeParse(rawBody);
     if (!parsedBody.success) {

@@ -1,12 +1,15 @@
 "use client";
 
 import React, { useState } from "react";
-import { RotateCcw } from "lucide-react";
+import Image from "next/image";
+import { signOut, useSession } from "next-auth/react";
+import { LogOut, RotateCcw } from "lucide-react";
 import { UploadSection } from "../components/UploadSection";
 import { AnalysisSection } from "../components/AnalysisSection";
 import { ChatSection } from "../components/ChatSection";
 import { PlanSection } from "../components/PlanSection";
 import { StorySection } from "../components/StorySection";
+import { LoginScreen } from "../components/LoginScreen";
 import { useReview } from "../context/ReviewContext";
 import { BrutalButton } from "@/components/ui/BrutalButton";
 
@@ -21,14 +24,35 @@ const STEPS: { id: StepId; num: string; label: string }[] = [
 ];
 
 export default function HomePage() {
+  const { data: session, status } = useSession();
   const [activeStep, setActiveStep] = useState<StepId>("upload");
   const { analysisResult, resetAll } = useReview();
   const [testingKeys, setTestingKeys] = useState(false);
   const [keyStatus, setKeyStatus] = useState<string | null>(null);
 
+  if (status === "loading") {
+    return (
+      <main
+        id="main-content"
+        className="flex min-h-screen items-center justify-center bg-paper font-mono text-sm font-bold uppercase"
+      >
+        CHECKING SESSION...
+      </main>
+    );
+  }
+
+  if (!session?.user) {
+    return <LoginScreen />;
+  }
+
   const handleStartOver = () => {
     resetAll();
     setActiveStep("upload");
+  };
+
+  const handleSignOut = async () => {
+    resetAll();
+    await signOut({ callbackUrl: "/" });
   };
 
   const handleImplementationTest = async () => {
@@ -131,6 +155,32 @@ export default function HomePage() {
                 START OVER
               </BrutalButton>
             )}
+
+            <div className="flex items-center gap-2 border-2 border-ink bg-white px-2.5 py-1">
+              {session.user.image && (
+                <Image
+                  src={session.user.image}
+                  alt={session.user.name || "User avatar"}
+                  width={24}
+                  height={24}
+                  className="border border-ink"
+                />
+              )}
+              <span className="font-mono text-xs font-bold uppercase text-ink">
+                {session.user.role === "guest"
+                  ? "Guest"
+                  : session.user.name || session.user.email || "User"}
+              </span>
+              <button
+                type="button"
+                onClick={handleSignOut}
+                aria-label="Sign out"
+                className="inline-flex items-center gap-1 border-2 border-ink bg-paper px-2 py-0.5 font-mono text-[11px] font-bold uppercase text-ink hover:bg-hotred hover:text-white"
+              >
+                <LogOut className="h-3 w-3" aria-hidden="true" />
+                Sign out
+              </button>
+            </div>
           </div>
         </div>
       </header>

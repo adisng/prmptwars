@@ -11,6 +11,7 @@ import {
 } from "@/lib/sanitize";
 import { getCachedDatasetDigest, hashDataset } from "@/lib/contextBudget";
 import { ChallengeRequestSchema } from "@/lib/schemas";
+import { requireSession } from "@/lib/auth-guard";
 
 const CHALLENGE_SYSTEM_PROMPT = `You are the Year-in-Review Analyst responding to a user challenging one of your insights.
 Re-examine the original dataset and the user's pushback.
@@ -25,6 +26,9 @@ Be intellectually honest, never sycophantic, and always ground your response in 
  */
 export async function POST(req: NextRequest) {
   try {
+    const auth = await requireSession();
+    if (auth.response) return auth.response;
+
     const rawBody = await req.json();
     const parsedBody = ChallengeRequestSchema.safeParse(rawBody);
     if (!parsedBody.success) {

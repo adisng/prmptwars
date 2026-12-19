@@ -7,6 +7,13 @@ import "@testing-library/jest-dom/vitest";
 import { ReviewProvider } from "@/context/ReviewContext";
 import { UploadSection } from "../UploadSection";
 
+vi.mock("next-auth/react", () => ({
+  useSession: () => ({
+    data: { user: { id: "user-1", role: "user", name: "Test User" } },
+    status: "authenticated",
+  }),
+}));
+
 describe("UploadSection", () => {
   afterEach(() => {
     cleanup();

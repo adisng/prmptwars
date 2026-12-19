@@ -3,6 +3,7 @@ import { Space_Grotesk, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { ReviewProvider } from "@/context/ReviewContext";
 import { LoadingScreen } from "@/components/LoadingScreen";
+import { SessionProviderWrapper } from "@/components/SessionProviderWrapper";
 
 const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
@@ -33,8 +34,10 @@ export default function RootLayout({
       className={`${spaceGrotesk.variable} ${jetbrainsMono.variable}`}
     >
       <body className="min-h-screen bg-paper text-ink antialiased">
-        <LoadingScreen />
-        <ReviewProvider>{children}</ReviewProvider>
+        <SessionProviderWrapper>
+          <LoadingScreen />
+          <ReviewProvider>{children}</ReviewProvider>
+        </SessionProviderWrapper>
       </body>
     </html>
   );

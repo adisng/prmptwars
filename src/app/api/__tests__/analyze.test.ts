@@ -3,6 +3,13 @@ import { NextRequest } from "next/server";
 
 const mockGenerateContent = vi.fn();
 
+vi.mock("@/lib/auth-guard", () => ({
+  requireSession: vi.fn().mockResolvedValue({
+    session: { id: "user-1", role: "user", name: "Test User" },
+    response: null,
+  }),
+}));
+
 vi.mock("@/lib/gemini", async () => {
   const actual = await vi.importActual<typeof import("@/lib/gemini")>(
     "@/lib/gemini"

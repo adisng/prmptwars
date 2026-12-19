@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { useSession } from "next-auth/react";
 import { Upload } from "lucide-react";
 import { useReview } from "@/context/ReviewContext";
 import { parseActivityCsv } from "@/lib/csv";
@@ -16,6 +17,8 @@ interface UploadSectionProps {
 }
 
 export function UploadSection({ onAnalysisComplete }: UploadSectionProps) {
+  const { data: session } = useSession();
+  const isGuest = session?.user?.role === "guest";
   const {
     rawData,
     setRawData,
@@ -144,28 +147,36 @@ export function UploadSection({ onAnalysisComplete }: UploadSectionProps) {
         </div>
       </div>
 
-      {/* Compact Dropzone */}
-      <label
-        onDragOver={(e) => {
-          e.preventDefault();
-          setIsDragOver(true);
-        }}
-        onDragLeave={() => setIsDragOver(false)}
-        onDrop={handleDrop}
-        className={`flex min-h-[76px] cursor-pointer items-center justify-center gap-3 border-4 border-dashed border-ink px-4 py-3 text-center font-mono text-xs font-bold uppercase transition sm:text-sm ${
-          isDragOver ? "bg-ink text-paper" : "bg-white text-ink hover:bg-acid/30"
-        }`}
-      >
-        <Upload className="h-5 w-5 shrink-0" aria-hidden="true" />
-        <span>DROP .CSV FILE HERE OR CLICK TO BROWSE</span>
-        <input
-          type="file"
-          accept=".csv,text/csv"
-          onChange={handleFileUpload}
-          className="sr-only"
-          aria-label="Upload CSV file"
-        />
-      </label>
+      {/* Compact Dropzone (disabled in guest mode) */}
+      {isGuest ? (
+        <div className="border-3 border-ink bg-acid/40 p-4 font-mono text-xs font-bold text-ink">
+          GUEST MODE // Custom CSV and journal uploads are disabled for guests.
+          Click &ldquo;TRY SAMPLE DATA →&rdquo; to test the full workflow, or
+          sign in with Google to upload your own data.
+        </div>
+      ) : (
+        <label
+          onDragOver={(e) => {
+            e.preventDefault();
+            setIsDragOver(true);
+          }}
+          onDragLeave={() => setIsDragOver(false)}
+          onDrop={handleDrop}
+          className={`flex min-h-[76px] cursor-pointer items-center justify-center gap-3 border-4 border-dashed border-ink px-4 py-3 text-center font-mono text-xs font-bold uppercase transition sm:text-sm ${
+            isDragOver ? "bg-ink text-paper" : "bg-white text-ink hover:bg-acid/30"
+          }`}
+        >
+          <Upload className="h-5 w-5 shrink-0" aria-hidden="true" />
+          <span>DROP .CSV FILE HERE OR CLICK TO BROWSE</span>
+          <input
+            type="file"
+            accept=".csv,text/csv"
+            onChange={handleFileUpload}
+            className="sr-only"
+            aria-label="Upload CSV file"
+          />
+        </label>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-2">
         <BrutalCard className="flex flex-col">

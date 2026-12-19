@@ -6,6 +6,7 @@ import {
 } from "@/lib/gemini";
 import { sanitizeText } from "@/lib/sanitize";
 import { PlanRequestSchema } from "@/lib/schemas";
+import { requireSession } from "@/lib/auth-guard";
 
 const PLAN_SYSTEM_PROMPT = `You are the Year-in-Review Analyst creating a concrete, realistic action plan for next year.
 Based on the finalized insights, generate 3 to 5 specific goals.
@@ -16,6 +17,9 @@ Each goal MUST tie directly to an identified pattern, turning point, or blind sp
  */
 export async function POST(req: NextRequest) {
   try {
+    const auth = await requireSession();
+    if (auth.response) return auth.response;
+
     const rawBody = await req.json();
     const parsedBody = PlanRequestSchema.safeParse(rawBody);
     if (!parsedBody.success) {
