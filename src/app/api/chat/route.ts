@@ -7,6 +7,7 @@ import {
   hashDataset,
   trimHistoryToBudget,
 } from "@/lib/contextBudget";
+import { ChatRequestSchema } from "@/lib/schemas";
 
 const CHAT_SYSTEM_PROMPT = `You are the Year-in-Review Analyst answering follow-up questions about the user's year.
 Ground every answer in specific evidence (dates, categories, quotes) from the provided dataset and prior analysis.
@@ -19,8 +20,16 @@ Keep responses concise, structured, and direct.`;
  */
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
-    const question = sanitizeShortInput(body.question ?? "");
+    const rawBody = await req.json();
+    const parsedBody = ChatRequestSchema.safeParse(rawBody);
+    if (!parsedBody.success) {
+      return NextResponse.json(
+        { error: parsedBody.error.issues[0]?.message || "Invalid chat request." },
+        { status: 400 }
+      );
+    }
+    const body = parsedBody.data;
+    const question = sanitizeShortInput(body.question);
     const { csvContext, journalContext, remainingHistoryChars } =
       allocateContextBudget(body.csvRawText ?? "", body.journalNotes ?? "");
     const cachedDigest = getCachedDatasetDigest(

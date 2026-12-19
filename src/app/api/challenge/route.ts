@@ -10,6 +10,7 @@ import {
   sanitizeText,
 } from "@/lib/sanitize";
 import { getCachedDatasetDigest, hashDataset } from "@/lib/contextBudget";
+import { ChallengeRequestSchema } from "@/lib/schemas";
 
 const CHALLENGE_SYSTEM_PROMPT = `You are the Year-in-Review Analyst responding to a user challenging one of your insights.
 Re-examine the original dataset and the user's pushback.
@@ -24,9 +25,17 @@ Be intellectually honest, never sycophantic, and always ground your response in 
  */
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
+    const rawBody = await req.json();
+    const parsedBody = ChallengeRequestSchema.safeParse(rawBody);
+    if (!parsedBody.success) {
+      return NextResponse.json(
+        { error: "Insight and challenge pushback are required." },
+        { status: 400 }
+      );
+    }
+    const body = parsedBody.data;
     const insight = body.insight;
-    const pushback = sanitizeShortInput(body.pushback ?? "");
+    const pushback = sanitizeShortInput(body.pushback);
     const { csvContext, journalContext } = compactDatasetContext(
       body.csvRawText ?? "",
       body.journalNotes ?? ""

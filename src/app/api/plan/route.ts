@@ -5,6 +5,7 @@ import {
   planResponseSchema,
 } from "@/lib/gemini";
 import { sanitizeText } from "@/lib/sanitize";
+import { PlanRequestSchema } from "@/lib/schemas";
 
 const PLAN_SYSTEM_PROMPT = `You are the Year-in-Review Analyst creating a concrete, realistic action plan for next year.
 Based on the finalized insights, generate 3 to 5 specific goals.
@@ -15,10 +16,15 @@ Each goal MUST tie directly to an identified pattern, turning point, or blind sp
  */
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
-    const insights = Array.isArray(body.insights)
-      ? body.insights.slice(0, 25)
-      : [];
+    const rawBody = await req.json();
+    const parsedBody = PlanRequestSchema.safeParse(rawBody);
+    if (!parsedBody.success) {
+      return NextResponse.json(
+        { error: "No insights available to generate a plan." },
+        { status: 400 }
+      );
+    }
+    const insights = parsedBody.data.insights;
 
     if (insights.length === 0) {
       return NextResponse.json(

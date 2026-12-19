@@ -7,6 +7,7 @@ import {
 } from "@/lib/gemini";
 import { sanitizeText } from "@/lib/sanitize";
 import { hashDataset, setCachedDatasetDigest } from "@/lib/contextBudget";
+import { AnalyzeRequestSchema } from "@/lib/schemas";
 
 const ANALYSIS_SYSTEM_PROMPT = `You are the Year-in-Review Analyst, an honest, evidence-grounded analytical engine.
 Your job is to transform a person's or team's raw year-in-review data (CSV activity logs and/or freeform journal notes) into a rigorous, truthful reflection.
@@ -26,9 +27,16 @@ STRICT RULES:
  */
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
-    const csvRawText = sanitizeText(body.csvRawText ?? "");
-    const journalNotes = sanitizeText(body.journalNotes ?? "");
+    const rawBody = await req.json();
+    const parsedBody = AnalyzeRequestSchema.safeParse(rawBody);
+    if (!parsedBody.success) {
+      return NextResponse.json(
+        { error: "Invalid request payload." },
+        { status: 400 }
+      );
+    }
+    const csvRawText = sanitizeText(parsedBody.data.csvRawText);
+    const journalNotes = sanitizeText(parsedBody.data.journalNotes);
 
     if (!csvRawText && !journalNotes) {
       return NextResponse.json(

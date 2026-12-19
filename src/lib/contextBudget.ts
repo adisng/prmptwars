@@ -4,6 +4,8 @@ import { stripScriptTags } from "./sanitize";
 export const MODEL_CONTEXT_WINDOW_TOKENS = 32768;
 export const RESERVED_OUTPUT_TOKENS = 4096;
 export const CHARS_PER_TOKEN = 4;
+const MAX_CACHE_ENTRIES = 100;
+const CACHE_TTL_MS = 30 * 60 * 1000;
 
 export interface AllocatedContext {
   csvContext: string;
@@ -11,7 +13,10 @@ export interface AllocatedContext {
   remainingHistoryChars: number;
 }
 
-const datasetDigestCache = new Map<string, string>();
+const datasetDigestCache = new Map<
+  string,
+  { digest: string; expiresAt: number }
+>();
 
 /**
  * Computes a deterministic SHA-256 hash for a dataset (CSV + journal notes).
@@ -24,17 +29,30 @@ export function hashDataset(csvRawText: string, journalNotes: string): string {
 }
 
 /**
- * Retrieves a cached dataset digest by hash key, if present.
+ * Retrieves a cached dataset digest by hash key if present and not expired.
  */
 export function getCachedDatasetDigest(hash: string): string | undefined {
-  return datasetDigestCache.get(hash);
+  const entry = datasetDigestCache.get(hash);
+  if (!entry) return undefined;
+  if (Date.now() > entry.expiresAt) {
+    datasetDigestCache.delete(hash);
+    return undefined;
+  }
+  return entry.digest;
 }
 
 /**
- * Stores a dataset digest in the module-level cache keyed by hash.
+ * Stores a dataset digest in a bounded LRU/TTL cache keyed by hash.
  */
 export function setCachedDatasetDigest(hash: string, digest: string): void {
-  datasetDigestCache.set(hash, digest);
+  if (datasetDigestCache.size >= MAX_CACHE_ENTRIES) {
+    const oldestKey = datasetDigestCache.keys().next().value;
+    if (oldestKey) datasetDigestCache.delete(oldestKey);
+  }
+  datasetDigestCache.set(hash, {
+    digest,
+    expiresAt: Date.now() + CACHE_TTL_MS,
+  });
 }
 
 /**

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { generateWithFallback, getGeminiClient } from "@/lib/gemini";
 import { sanitizeText } from "@/lib/sanitize";
+import { StoryRequestSchema } from "@/lib/schemas";
 
 const STORY_SYSTEM_PROMPT = `You are a thoughtful writer compiling a warm, honest, readable 200-300 word Year-in-Review narrative.
 CRITICAL PRIVACY RULE: You are ONLY given non-private insights. Do not invent or reference any omitted/private topics.
@@ -11,10 +12,18 @@ Write in first person ("I") or second person ("You") — use first person ("This
  */
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
-    const publicInsights = Array.isArray(body.publicInsights)
-      ? body.publicInsights.slice(0, 25)
-      : [];
+    const rawBody = await req.json();
+    const parsedBody = StoryRequestSchema.safeParse(rawBody);
+    if (!parsedBody.success) {
+      return NextResponse.json(
+        {
+          error:
+            "All insights are marked private. Unmark at least one insight to generate a shareable story.",
+        },
+        { status: 400 }
+      );
+    }
+    const publicInsights = parsedBody.data.publicInsights;
 
     if (publicInsights.length === 0) {
       return NextResponse.json(
