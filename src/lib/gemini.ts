@@ -22,14 +22,16 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
 
 const GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions";
 const GROQ_MODEL = process.env.GROQ_MODEL || "llama-3.1-8b-instant";
+const SANDBASE_API_URL =
+  process.env.SANDBASE_BASE_URL || "https://api.sandbase.ai/v1/chat/completions";
+const SANDBASE_MODEL = process.env.SANDBASE_MODEL || "gpt-4o-mini";
 
-async function callGroqFallback(
+async function callOpenAICompatibleFallback(
+  url: string,
+  apiKey: string,
+  model: string,
   params: Omit<Parameters<GoogleGenAI["models"]["generateContent"]>[0], "model">
 ): Promise<{ text: string }> {
-  const groqKey = process.env.GROQ_API_KEY;
-  if (!groqKey) {
-    throw new Error("GROQ_API_KEY is not configured.");
-  }
 
   const systemInstruction =
     typeof params.config?.systemInstruction === "string"
@@ -41,14 +43,14 @@ async function callGroqFallback(
       ? params.contents
       : JSON.stringify(params.contents);
 
-  const res = await fetch(GROQ_API_URL, {
+  const res = await fetch(url, {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${groqKey}`,
+      Authorization: `Bearer ${apiKey}`,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      model: GROQ_MODEL,
+      model,
       temperature: params.config?.temperature ?? 0.3,
       ...(isJson ? { response_format: { type: "json_object" } } : {}),
       messages: [
@@ -108,11 +110,26 @@ export async function generateWithFallback(
 
   if (process.env.GROQ_API_KEY) {
     try {
-      return await callGroqFallback(params);
-    } catch {
-      throw new Error(
-        "The AI service is temporarily busy or unavailable. Please try again in a moment."
+      return await callOpenAICompatibleFallback(
+        GROQ_API_URL,
+        process.env.GROQ_API_KEY,
+        GROQ_MODEL,
+        params
       );
+    } catch {
+      // Fall through to Sandbase or error
+    }
+  }
+  if (process.env.SANDBASE_API_KEY) {
+    try {
+      return await callOpenAICompatibleFallback(
+        SANDBASE_API_URL,
+        process.env.SANDBASE_API_KEY,
+        SANDBASE_MODEL,
+        params
+      );
+    } catch {
+      // Fall through to friendly error
     }
   }
   throw new Error(
