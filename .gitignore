@@ -17,6 +17,7 @@ yarn-error.log*
 # Build outputs
 dist/
 build/
+coverage/
 *.tsbuildinfo
 
 # OS / IDE
