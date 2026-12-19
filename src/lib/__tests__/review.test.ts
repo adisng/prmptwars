@@ -20,6 +20,23 @@ describe("parseActivityCsv", () => {
     expect(result.rows).toEqual([]);
     expect(result.error).toContain("Missing required CSV column(s)");
   });
+
+  it("handles empty CSV input gracefully", () => {
+    expect(parseActivityCsv("   ")).toEqual({ rows: [], error: null });
+  });
+
+  it("returns an error when headers exist but no data rows are present", () => {
+    const result = parseActivityCsv("date,category,description\n");
+    expect(result.rows).toEqual([]);
+    expect(result.error).toContain("no data rows");
+  });
+
+  it("maps alternate duration and amount columns", () => {
+    const csv = "date,category,description,duration\n2026-05-01,Health,Run,30m";
+    const result = parseActivityCsv(csv);
+    expect(result.error).toBeNull();
+    expect(result.rows[0].amount_or_duration).toBe("30m");
+  });
 });
 
 describe("validateAnalysisResult", () => {
