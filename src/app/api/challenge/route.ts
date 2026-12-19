@@ -4,7 +4,11 @@ import {
   challengeResponseSchema,
   getGeminiClient,
 } from "@/lib/gemini";
-import { compactDatasetContext, sanitizeShortInput } from "@/lib/sanitize";
+import {
+  compactDatasetContext,
+  sanitizeShortInput,
+  sanitizeText,
+} from "@/lib/sanitize";
 
 const CHALLENGE_SYSTEM_PROMPT = `You are the Year-in-Review Analyst responding to a user challenging one of your insights.
 Re-examine the original dataset and the user's pushback.
@@ -37,7 +41,7 @@ Original Journal Notes:
 ${journalContext || "(None)"}
 
 Insight Being Challenged:
-${JSON.stringify(insight)}
+${sanitizeText(JSON.stringify(insight), 4000)}
 
 User's Pushback:
 ${pushback}`;

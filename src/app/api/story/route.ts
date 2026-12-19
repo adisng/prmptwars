@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { GEMINI_MODEL, getGeminiClient } from "@/lib/gemini";
+import { sanitizeText } from "@/lib/sanitize";
 
 const STORY_SYSTEM_PROMPT = `You are a thoughtful writer compiling a warm, honest, readable 200-300 word Year-in-Review narrative.
 CRITICAL PRIVACY RULE: You are ONLY given non-private insights. Do not invent or reference any omitted/private topics.
@@ -25,7 +26,7 @@ export async function POST(req: NextRequest) {
     const ai = getGeminiClient();
     const response = await ai.models.generateContent({
       model: GEMINI_MODEL,
-      contents: `Non-private insights to include:\n${JSON.stringify(publicInsights)}`,
+      contents: `Non-private insights to include:\n${sanitizeText(JSON.stringify(publicInsights), 16000)}`,
       config: {
         systemInstruction: STORY_SYSTEM_PROMPT,
         temperature: 0.6,

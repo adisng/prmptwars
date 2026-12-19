@@ -4,6 +4,7 @@ import {
   getGeminiClient,
   planResponseSchema,
 } from "@/lib/gemini";
+import { sanitizeText } from "@/lib/sanitize";
 
 const PLAN_SYSTEM_PROMPT = `You are the Year-in-Review Analyst creating a concrete, realistic action plan for next year.
 Based on the finalized insights, generate 3 to 5 specific goals.
@@ -24,7 +25,7 @@ export async function POST(req: NextRequest) {
     const ai = getGeminiClient();
     const response = await ai.models.generateContent({
       model: GEMINI_MODEL,
-      contents: `Finalized Insights:\n${JSON.stringify(insights)}`,
+      contents: `Finalized Insights:\n${sanitizeText(JSON.stringify(insights), 16000)}`,
       config: {
         systemInstruction: PLAN_SYSTEM_PROMPT,
         responseMimeType: "application/json",
