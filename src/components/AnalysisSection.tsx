@@ -43,6 +43,9 @@ export function AnalysisSection() {
       }
 
       updateInsight(insight.id, {
+        previousInsight:
+          data.decision === "revised" ? insight.insight : undefined,
+        challengeDecision: data.decision,
         insight: data.updated_insight,
         evidence_quote_or_datapoint: data.updated_evidence,
         confidence_level: data.updated_confidence,
@@ -88,17 +91,36 @@ export function AnalysisSection() {
         </div>
       )}
 
-      <div className="grid gap-4">
-        {analysisResult.insights.map((item) => (
-          <InsightCard
-            key={item.id}
-            item={item}
-            isPrivate={!!privacyFlags[item.id]}
-            onTogglePrivacy={togglePrivacy}
-            onChallenge={handleChallenge}
-          />
-        ))}
-      </div>
+      {(
+        [
+          { key: "pattern", title: "Patterns" },
+          { key: "turning_point", title: "Turning Points" },
+          { key: "blind_spot", title: "Blind Spots" },
+        ] as const
+      ).map((group) => {
+        const items = analysisResult.insights.filter(
+          (i) => i.category === group.key
+        );
+        if (items.length === 0) return null;
+        return (
+          <section key={group.key} className="space-y-3">
+            <h3 className="text-sm font-semibold uppercase tracking-wider text-emerald-400">
+              {group.title} ({items.length})
+            </h3>
+            <div className="grid gap-4">
+              {items.map((item) => (
+                <InsightCard
+                  key={item.id}
+                  item={item}
+                  isPrivate={!!privacyFlags[item.id]}
+                  onTogglePrivacy={togglePrivacy}
+                  onChallenge={handleChallenge}
+                />
+              ))}
+            </div>
+          </section>
+        );
+      })}
     </div>
   );
 }

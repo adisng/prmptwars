@@ -74,7 +74,12 @@ export function InsightCard({
           {item.isRevised && (
             <span className="inline-flex items-center gap-1 rounded-md border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-xs font-medium text-emerald-300">
               <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-              revised
+              Updated (revised)
+            </span>
+          )}
+          {item.challengeDecision === "defended" && (
+            <span className="inline-flex items-center gap-1 rounded-md border border-sky-500/40 bg-sky-500/15 px-2.5 py-0.5 text-xs font-medium text-sky-300">
+              Defended
             </span>
           )}
           {isPrivate && (
@@ -139,6 +144,21 @@ export function InsightCard({
             aria-hidden="true"
           />
           <span>{item.caveat}</span>
+        </div>
+      )}
+
+      {item.isRevised && item.previousInsight && (
+        <div className="mt-2 rounded-lg border border-emerald-500/30 bg-emerald-950/20 p-2.5 text-xs text-gray-300">
+          <div>
+            <span className="font-semibold text-gray-400">Previously: </span>
+            <span className="line-through text-gray-400">
+              {item.previousInsight}
+            </span>
+          </div>
+          <div className="mt-1">
+            <span className="font-semibold text-emerald-400">Now: </span>
+            <span className="text-emerald-200">{item.insight}</span>
+          </div>
         </div>
       )}
 

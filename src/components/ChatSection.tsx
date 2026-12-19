@@ -17,14 +17,13 @@ export function ChatSection() {
 
   if (!analysisResult) return null;
 
-  const handleAsk = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!question.trim() || loading) return;
+  const submitQuestion = async (q: string) => {
+    if (!q.trim() || loading) return;
 
     const userMsg = {
       id: `u-${Date.now()}`,
       role: "user" as const,
-      content: question.trim(),
+      content: q.trim(),
       timestamp: Date.now(),
     };
     addChatMessage(userMsg);
@@ -62,6 +61,11 @@ export function ChatSection() {
     }
   };
 
+  const handleAsk = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await submitQuestion(question);
+  };
+
   return (
     <section
       aria-label="Interactive Q&A"
@@ -76,10 +80,27 @@ export function ChatSection() {
 
       <div className="mb-4 max-h-80 space-y-3 overflow-y-auto pr-1">
         {conversationHistory.length === 0 ? (
-          <p className="text-xs text-gray-400">
-            Try asking: &ldquo;Which months drained me most, and why?&rdquo; or
-            &ldquo;What evidence supports my turning point?&rdquo;
-          </p>
+          <div className="space-y-2">
+            <p className="text-xs text-gray-400">
+              Ask anything about your year, or click a suggested question:
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {[
+                "Which months drained me most, and why?",
+                "What evidence supports my turning point?",
+              ].map((suggested) => (
+                <button
+                  key={suggested}
+                  type="button"
+                  disabled={loading}
+                  onClick={() => submitQuestion(suggested)}
+                  className="rounded-full border border-emerald-500/40 bg-emerald-500/10 px-3 py-1 text-xs text-emerald-300 transition hover:bg-emerald-500/20 disabled:opacity-50"
+                >
+                  {suggested}
+                </button>
+              ))}
+            </div>
+          </div>
         ) : (
           conversationHistory.map((msg) => (
             <div

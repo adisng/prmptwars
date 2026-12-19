@@ -94,10 +94,11 @@ export function UploadSection({ onAnalysisComplete }: UploadSectionProps) {
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-emerald-900/50 bg-[#111814] p-5">
         <div>
           <h2 className="text-lg font-semibold text-white">
-            1. Ingest Your Year&apos;s Data
+            1. Ingest Your Year&apos;s Data (Individual or Team)
           </h2>
           <p className="text-sm text-gray-400">
-            Upload or paste an activity CSV and/or retrospective journal notes.
+            Upload or paste calendar exports, expense logs, activity/project
+            CSVs, journal notes, or retrospectives.
           </p>
         </div>
         <button
@@ -119,7 +120,7 @@ export function UploadSection({ onAnalysisComplete }: UploadSectionProps) {
               className="flex items-center gap-2 text-sm font-medium text-white"
             >
               <FileSpreadsheet className="h-4 w-4 text-emerald-400" aria-hidden="true" />
-              Calendar / Activity CSV
+              Calendar, Expense, or Project/Activity CSV
             </label>
             <label className="cursor-pointer inline-flex items-center gap-1.5 rounded-md border border-gray-700 bg-[#18221c] px-3 py-1 text-xs font-medium text-gray-200 hover:border-emerald-500/50">
               <Upload className="h-3.5 w-3.5" aria-hidden="true" />
@@ -181,7 +182,7 @@ export function UploadSection({ onAnalysisComplete }: UploadSectionProps) {
             rows={10}
             value={journalText}
             onChange={(e) => setJournalText(e.target.value)}
-            placeholder="Write or paste your year-end reflections, highs, lows, and turning points..."
+            placeholder="Write or paste your personal or team journal notes, retrospectives, highs, lows, and turning points..."
             className="w-full flex-1 rounded-lg border border-gray-800 bg-[#090d0b] p-3 text-sm text-gray-200 placeholder-gray-600 focus:border-emerald-500 focus:outline-none"
           />
         </div>

@@ -110,6 +110,13 @@ export function StorySection() {
 
       {shareableStory && (
         <div className="rounded-xl border border-gray-800 bg-[#111814] p-6">
+          <div className="mb-4 rounded-lg border border-emerald-500/30 bg-emerald-950/20 px-3 py-2 text-xs text-emerald-300">
+            {privateInsights.length > 0
+              ? `This story excludes ${privateInsights.length} item${
+                  privateInsights.length === 1 ? "" : "s"
+                } you marked private.`
+              : "No items were marked private — all insights are included in this story."}
+          </div>
           <div className="mb-4 flex items-center justify-between">
             <h3 className="text-base font-semibold text-white">
               Your Year-in-Review Narrative

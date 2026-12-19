@@ -4,12 +4,12 @@ A GenAI-powered web application that transforms a person's or team's year of raw
 
 ## Features
 
-1. **Data Ingestion**: Upload or paste a Calendar/Activity CSV (`date, category, description, amount_or_duration`) and/or freeform Journal/Retrospective Notes, or click **Try Sample Data** for an instant demo.
-2. **Evidence-Grounded Analysis Engine**: Uses Gemini structured JSON output (`responseSchema`) to surface patterns, turning points, and blind spots—each tied to a specific quote or datapoint, with explicit low-confidence caveats when evidence is thin.
-3. **Interactive Q&A**: Chat with the analyst grounded in your original dataset, prior analysis, and conversation history.
-4. **Challenge / Reshape Conclusions**: Push back on any insight; Gemini re-evaluates the original data and either revises the conclusion (marked `revised`) or defends it with stronger evidence.
-5. **Action Plan Generation**: Generates 3–5 concrete, realistic goals tied directly to your finalized insights.
-6. **Shareable Story & Privacy Redaction**: Mark sensitive insights as private (visibly struck through and hidden from story), then compile non-private insights into a 200–300 word narrative with one-click copy.
+1. **Multi-Format Data Ingestion**: Turns a person's or team's year of **journal notes, calendar exports, expense or activity CSVs, project logs, and retrospectives** into structured context—or click **Try Sample Data** for an instant demo.
+2. **Honest, Insight-Rich Reflection**: Uses Gemini (`responseSchema`) for **uncovering patterns, turning points, and blind spots**—with **every insight tied to specific evidence** inline and **a plain admission when the evidence is thin** (visible low-confidence badges + caveat text).
+3. **Interactive Q&A**: Let users **ask anything about their year, such as "which months drained me most, and why?"** (including a one-click suggested question chip), grounded in the uploaded dataset and conversation history.
+4. **Challenge or Reshape Conclusions**: Push back on any insight; Gemini re-evaluates the original data and either **revises** it (with a visible `Previously → Now` diff) or **defends** it with clearer evidence.
+5. **A Realistic Plan for the Year Ahead**: Generates 3–5 concrete goals, each explicitly linked back to the insight that motivated it.
+6. **A Shareable Year-in-Review Story**: Leaves out anything the user marks private (with visible strikethroughs and an exclusion confirmation banner) and compiles non-private insights into a 200–300 word narrative with one-click copy.
 
 ## Setup
 

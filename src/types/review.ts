@@ -23,6 +23,8 @@ export interface InsightItem {
   confidence_level: ConfidenceLevel;
   caveat?: string;
   isRevised?: boolean;
+  challengeDecision?: "revised" | "defended";
+  previousInsight?: string;
   revisionNote?: string;
 }
 
