@@ -56,8 +56,8 @@ async function callGroqFallback(
               {
                 role: "system",
                 content: isJson
-                  ? `${systemInstruction}\nReturn valid JSON only.`
-                  : systemInstruction,
+                  ? `${systemInstruction}\nWrite in clear, warm, everyday English. Return valid JSON only.`
+                  : `${systemInstruction}\nWrite in clear, warm, everyday English.`,
               },
             ]
           : []),
@@ -106,9 +106,17 @@ export async function generateWithFallback(
   }
 
   if (process.env.GROQ_API_KEY) {
-    return await callGroqFallback(params);
+    try {
+      return await callGroqFallback(params);
+    } catch {
+      throw new Error(
+        "The AI service is temporarily busy or unavailable. Please try again in a moment."
+      );
+    }
   }
-  throw lastErr;
+  throw new Error(
+    "The AI service is temporarily busy or unavailable. Please try again in a moment."
+  );
 }
 
 /**
