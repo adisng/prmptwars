@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { useReview } from "@/context/ReviewContext";
+import { partitionInsightsByPrivacy } from "@/lib/privacy";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -31,11 +32,9 @@ export function StorySection() {
     );
   }
 
-  const publicInsights = analysisResult.insights.filter(
-    (item) => !privacyFlags[item.id]
-  );
-  const privateInsights = analysisResult.insights.filter(
-    (item) => !!privacyFlags[item.id]
+  const { publicInsights, privateInsights } = partitionInsightsByPrivacy(
+    analysisResult.insights,
+    privacyFlags
   );
 
   const handleGenerateStory = async () => {

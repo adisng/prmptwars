@@ -39,8 +39,14 @@ A GenAI-powered web application that transforms a person's or team's year of raw
 
 ```bash
 npm test
+npm run test:coverage
 npm run build
 ```
+
+### Testing Coverage
+- **API routes** (`src/app/api/__tests__/`): `analyze.test.ts` (validation, malformed JSON, schema enforcement), `challenge.test.ts` (`revised` and `defended` verdicts), `story.test.ts` (verifies private insights are excluded from Gemini prompts), and `routes.test.ts`.
+- **Components** (`src/components/__tests__/InsightCard.test.tsx`): React Testing Library + jsdom tests for low-confidence caveats, private strikethrough/badge, and challenge dialog submission.
+- **Utilities** (`src/lib/__tests__/`): CSV parsing, Gemini response schema validation, input sanitization/context sampling, and `partitionInsightsByPrivacy`.
 
 ## Sample Data Demo
 
