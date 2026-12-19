@@ -1,7 +1,40 @@
 import { GoogleGenAI, Type } from "@google/genai";
 import type { AnalysisResult } from "@/types/review";
 
-export const GEMINI_MODEL = "gemini-3.8-flash-lite";
+export const GEMINI_MODEL = "gemini-3.8-flash";
+export const GEMINI_FALLBACK_MODELS = [
+  "gemini-3.8-flash",
+  "gemini-3.8-flash-lite",
+  "gemini-2.5-flash",
+];
+
+/**
+ * Calls Gemini with automatic fallback across available Flash models on 503/429/404.
+ */
+export async function generateWithFallback(
+  ai: GoogleGenAI,
+  params: Omit<Parameters<GoogleGenAI["models"]["generateContent"]>[0], "model">
+) {
+  let lastErr: unknown;
+  for (const model of GEMINI_FALLBACK_MODELS) {
+    try {
+      return await ai.models.generateContent({ ...params, model });
+    } catch (err) {
+      lastErr = err;
+      const msg = err instanceof Error ? err.message : String(err);
+      if (
+        msg.includes("503") ||
+        msg.includes("429") ||
+        msg.includes("404") ||
+        msg.includes("UNAVAILABLE")
+      ) {
+        continue;
+      }
+      throw err;
+    }
+  }
+  throw lastErr;
+}
 
 /**
  * Initializes the server-side Google GenAI client using GEMINI_API_KEY.

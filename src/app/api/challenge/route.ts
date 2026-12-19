@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
-  GEMINI_MODEL,
   challengeResponseSchema,
+  generateWithFallback,
   getGeminiClient,
 } from "@/lib/gemini";
 import {
@@ -47,8 +47,7 @@ User's Pushback:
 ${pushback}`;
 
     const ai = getGeminiClient();
-    const response = await ai.models.generateContent({
-      model: GEMINI_MODEL,
+    const response = await generateWithFallback(ai, {
       contents: prompt,
       config: {
         systemInstruction: CHALLENGE_SYSTEM_PROMPT,

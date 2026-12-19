@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
-  GEMINI_MODEL,
+  generateWithFallback,
   getGeminiClient,
   planResponseSchema,
 } from "@/lib/gemini";
@@ -23,8 +23,7 @@ export async function POST(req: NextRequest) {
     }
 
     const ai = getGeminiClient();
-    const response = await ai.models.generateContent({
-      model: GEMINI_MODEL,
+    const response = await generateWithFallback(ai, {
       contents: `Finalized Insights:\n${sanitizeText(JSON.stringify(insights), 16000)}`,
       config: {
         systemInstruction: PLAN_SYSTEM_PROMPT,

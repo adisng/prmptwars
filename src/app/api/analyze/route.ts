@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
-  GEMINI_MODEL,
   analysisResponseSchema,
+  generateWithFallback,
   getGeminiClient,
   validateAnalysisResult,
 } from "@/lib/gemini";
@@ -42,8 +42,7 @@ ${csvRawText || "(No CSV data provided)"}
 --- JOURNAL / RETROSPECTIVE NOTES ---
 ${journalNotes || "(No journal notes provided)"}`;
 
-    const response = await ai.models.generateContent({
-      model: GEMINI_MODEL,
+    const response = await generateWithFallback(ai, {
       contents: userPrompt,
       config: {
         systemInstruction: ANALYSIS_SYSTEM_PROMPT,

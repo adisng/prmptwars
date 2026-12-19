@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { GEMINI_MODEL, getGeminiClient } from "@/lib/gemini";
+import { generateWithFallback, getGeminiClient } from "@/lib/gemini";
 import { sanitizeShortInput } from "@/lib/sanitize";
 import {
   allocateContextBudget,
@@ -58,8 +58,7 @@ New Question:
 ${question}`;
 
     const ai = getGeminiClient();
-    const response = await ai.models.generateContent({
-      model: GEMINI_MODEL,
+    const response = await generateWithFallback(ai, {
       contents: prompt,
       config: {
         systemInstruction: CHAT_SYSTEM_PROMPT,
