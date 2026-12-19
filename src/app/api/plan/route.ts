@@ -1,0 +1,47 @@
+import { NextRequest, NextResponse } from "next/server";
+import {
+  GEMINI_MODEL,
+  getGeminiClient,
+  planResponseSchema,
+} from "@/lib/gemini";
+
+const PLAN_SYSTEM_PROMPT = `You are the Year-in-Review Analyst creating a concrete, realistic action plan for next year.
+Based on the finalized insights, generate 3 to 5 specific goals.
+Each goal MUST tie directly to an identified pattern, turning point, or blind spot in the insights, and propose a concrete, measurable action.`;
+
+export async function POST(req: NextRequest) {
+  try {
+    const body = await req.json();
+    const insights = Array.isArray(body.insights) ? body.insights : [];
+
+    if (insights.length === 0) {
+      return NextResponse.json(
+        { error: "No insights available to generate a plan." },
+        { status: 400 }
+      );
+    }
+
+    const ai = getGeminiClient();
+    const response = await ai.models.generateContent({
+      model: GEMINI_MODEL,
+      contents: `Finalized Insights:\n${JSON.stringify(insights)}`,
+      config: {
+        systemInstruction: PLAN_SYSTEM_PROMPT,
+        responseMimeType: "application/json",
+        responseSchema: planResponseSchema,
+        temperature: 0.4,
+      },
+    });
+
+    const text = response.text;
+    if (!text) {
+      throw new Error("Empty response from Gemini.");
+    }
+
+    return NextResponse.json(JSON.parse(text));
+  } catch (err) {
+    const message =
+      err instanceof Error ? err.message : "Failed to generate plan.";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}

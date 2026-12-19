@@ -1,0 +1,68 @@
+import { NextRequest, NextResponse } from "next/server";
+import { GEMINI_MODEL, getGeminiClient } from "@/lib/gemini";
+import { sanitizeShortInput, sanitizeText } from "@/lib/sanitize";
+
+const CHAT_SYSTEM_PROMPT = `You are the Year-in-Review Analyst answering follow-up questions about the user's year.
+Ground every answer in specific evidence (dates, categories, quotes) from the provided dataset and prior analysis.
+If the dataset does not contain enough evidence to answer a question, explicitly say so rather than guessing.
+Keep responses concise, structured, and direct.`;
+
+export async function POST(req: NextRequest) {
+  try {
+    const body = await req.json();
+    const question = sanitizeShortInput(body.question ?? "");
+    const csvRawText = sanitizeText(body.csvRawText ?? "");
+    const journalNotes = sanitizeText(body.journalNotes ?? "");
+    const analysisResult = body.analysisResult ?? null;
+    const history = Array.isArray(body.conversationHistory)
+      ? body.conversationHistory.slice(-10)
+      : [];
+
+    if (!question) {
+      return NextResponse.json(
+        { error: "Please enter a question." },
+        { status: 400 }
+      );
+    }
+
+    const formattedHistory = history
+      .map(
+        (m: { role?: string; content?: string }) =>
+          `${m.role === "user" ? "User" : "Analyst"}: ${sanitizeShortInput(m.content ?? "")}`
+      )
+      .join("\n");
+
+    const prompt = `Original CSV Data:
+${csvRawText || "(None)"}
+
+Original Journal Notes:
+${journalNotes || "(None)"}
+
+Prior Analysis JSON:
+${JSON.stringify(analysisResult)}
+
+Conversation History:
+${formattedHistory || "(None)"}
+
+New Question:
+${question}`;
+
+    const ai = getGeminiClient();
+    const response = await ai.models.generateContent({
+      model: GEMINI_MODEL,
+      contents: prompt,
+      config: {
+        systemInstruction: CHAT_SYSTEM_PROMPT,
+        temperature: 0.3,
+      },
+    });
+
+    return NextResponse.json({
+      answer: response.text ?? "I could not generate an answer.",
+    });
+  } catch (err) {
+    const message =
+      err instanceof Error ? err.message : "Failed to process question.";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}

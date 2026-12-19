@@ -1,0 +1,71 @@
+import { NextRequest, NextResponse } from "next/server";
+import {
+  GEMINI_MODEL,
+  analysisResponseSchema,
+  getGeminiClient,
+  validateAnalysisResult,
+} from "@/lib/gemini";
+import { sanitizeText } from "@/lib/sanitize";
+
+const ANALYSIS_SYSTEM_PROMPT = `You are the Year-in-Review Analyst, an honest, evidence-grounded analytical engine.
+Your job is to transform a person's or team's raw year-in-review data (CSV activity logs and/or freeform journal notes) into a rigorous, truthful reflection.
+
+STRICT RULES:
+1. Every single insight MUST be grounded in specific evidence from the user's data. Quote exact text from the journal or cite exact dates/categories/values from the CSV in "evidence_quote_or_datapoint".
+2. Identify:
+   - "pattern": recurring themes or monthly trends across time
+   - "turning_point": notable shifts in behavior, mood, or activity
+   - "blind_spot": unexamined gaps, contradictions, or risks implied by the data
+3. HONESTY OVER CONFIDENCE: When evidence is thin, sparse, or missing for a period or claim, you MUST set "confidence_level" to "low" and provide an explicit "caveat" sentence (e.g., "Based on only 1 data point in March, this pattern is tentative."). Never fabricate certainty.
+4. Aim for 5 to 8 high-signal insights total, covering all three categories where data supports them.`;
+
+export async function POST(req: NextRequest) {
+  try {
+    const body = await req.json();
+    const csvRawText = sanitizeText(body.csvRawText ?? "");
+    const journalNotes = sanitizeText(body.journalNotes ?? "");
+
+    if (!csvRawText && !journalNotes) {
+      return NextResponse.json(
+        { error: "Please provide CSV data or journal notes to analyze." },
+        { status: 400 }
+      );
+    }
+
+    const ai = getGeminiClient();
+    const userPrompt = `Analyze the following year-in-review data:
+
+--- ACTIVITY CSV ---
+${csvRawText || "(No CSV data provided)"}
+
+--- JOURNAL / RETROSPECTIVE NOTES ---
+${journalNotes || "(No journal notes provided)"}`;
+
+    const response = await ai.models.generateContent({
+      model: GEMINI_MODEL,
+      contents: userPrompt,
+      config: {
+        systemInstruction: ANALYSIS_SYSTEM_PROMPT,
+        responseMimeType: "application/json",
+        responseSchema: analysisResponseSchema,
+        temperature: 0.3,
+      },
+    });
+
+    const text = response.text;
+    if (!text) {
+      throw new Error("Empty response from Gemini.");
+    }
+
+    const parsed = JSON.parse(text);
+    if (!validateAnalysisResult(parsed)) {
+      throw new Error("Gemini response did not match expected schema.");
+    }
+
+    return NextResponse.json(parsed);
+  } catch (err) {
+    const message =
+      err instanceof Error ? err.message : "Failed to analyze data.";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}

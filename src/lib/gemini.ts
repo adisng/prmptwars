@@ -1,0 +1,143 @@
+import { GoogleGenAI, Type } from "@google/genai";
+import type { AnalysisResult } from "@/types/review";
+
+export const GEMINI_MODEL = "gemini-2.0-flash";
+
+export function getGeminiClient(): GoogleGenAI {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    throw new Error(
+      "GEMINI_API_KEY is not configured. Set it in .env.local or your environment."
+    );
+  }
+  return new GoogleGenAI({ apiKey });
+}
+
+export const analysisResponseSchema = {
+  type: Type.OBJECT,
+  properties: {
+    summary: {
+      type: Type.STRING,
+      description: "2-3 sentence honest executive summary of the year.",
+    },
+    data_coverage_note: {
+      type: Type.STRING,
+      description:
+        "Explicit note on data density, gaps, or months with thin evidence.",
+    },
+    insights: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          id: { type: Type.STRING },
+          category: {
+            type: Type.STRING,
+            enum: ["pattern", "turning_point", "blind_spot"],
+          },
+          insight: { type: Type.STRING },
+          evidence_quote_or_datapoint: { type: Type.STRING },
+          confidence_level: {
+            type: Type.STRING,
+            enum: ["high", "medium", "low"],
+          },
+          caveat: {
+            type: Type.STRING,
+            description:
+              "Required when confidence_level is low; explains why evidence is thin.",
+          },
+        },
+        required: [
+          "id",
+          "category",
+          "insight",
+          "evidence_quote_or_datapoint",
+          "confidence_level",
+        ],
+      },
+    },
+  },
+  required: ["summary", "data_coverage_note", "insights"],
+};
+
+export const challengeResponseSchema = {
+  type: Type.OBJECT,
+  properties: {
+    decision: {
+      type: Type.STRING,
+      enum: ["revised", "defended"],
+    },
+    updated_insight: { type: Type.STRING },
+    updated_evidence: { type: Type.STRING },
+    updated_confidence: {
+      type: Type.STRING,
+      enum: ["high", "medium", "low"],
+    },
+    caveat: { type: Type.STRING },
+    revision_note: {
+      type: Type.STRING,
+      description:
+        "Brief explanation of why the conclusion was revised or defended.",
+    },
+  },
+  required: [
+    "decision",
+    "updated_insight",
+    "updated_evidence",
+    "updated_confidence",
+    "revision_note",
+  ],
+};
+
+export const planResponseSchema = {
+  type: Type.OBJECT,
+  properties: {
+    goals: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          id: { type: Type.STRING },
+          title: { type: Type.STRING },
+          rationale_pattern: { type: Type.STRING },
+          concrete_action: { type: Type.STRING },
+          timeframe: { type: Type.STRING },
+        },
+        required: [
+          "id",
+          "title",
+          "rationale_pattern",
+          "concrete_action",
+          "timeframe",
+        ],
+      },
+    },
+  },
+  required: ["goals"],
+};
+
+export function validateAnalysisResult(data: unknown): data is AnalysisResult {
+  if (!data || typeof data !== "object") return false;
+  const obj = data as Record<string, unknown>;
+  if (
+    typeof obj.summary !== "string" ||
+    typeof obj.data_coverage_note !== "string" ||
+    !Array.isArray(obj.insights)
+  ) {
+    return false;
+  }
+
+  return obj.insights.every((item) => {
+    if (!item || typeof item !== "object") return false;
+    const ins = item as Record<string, unknown>;
+    return (
+      typeof ins.id === "string" &&
+      ["pattern", "turning_point", "blind_spot"].includes(
+        String(ins.category)
+      ) &&
+      typeof ins.insight === "string" &&
+      typeof ins.evidence_quote_or_datapoint === "string" &&
+      ["high", "medium", "low"].includes(String(ins.confidence_level))
+    );
+  });
+}

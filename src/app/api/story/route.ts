@@ -1,0 +1,43 @@
+import { NextRequest, NextResponse } from "next/server";
+import { GEMINI_MODEL, getGeminiClient } from "@/lib/gemini";
+
+const STORY_SYSTEM_PROMPT = `You are a thoughtful writer compiling a warm, honest, readable 200-300 word Year-in-Review narrative.
+CRITICAL PRIVACY RULE: You are ONLY given non-private insights. Do not invent or reference any omitted/private topics.
+Write in first person ("I") or second person ("You") — use first person ("This year...") so it reads like a shareable personal or team reflection. Keep it between 200 and 300 words, grounded in the provided insights.`;
+
+export async function POST(req: NextRequest) {
+  try {
+    const body = await req.json();
+    const publicInsights = Array.isArray(body.publicInsights)
+      ? body.publicInsights
+      : [];
+
+    if (publicInsights.length === 0) {
+      return NextResponse.json(
+        {
+          error:
+            "All insights are marked private. Unmark at least one insight to generate a shareable story.",
+        },
+        { status: 400 }
+      );
+    }
+
+    const ai = getGeminiClient();
+    const response = await ai.models.generateContent({
+      model: GEMINI_MODEL,
+      contents: `Non-private insights to include:\n${JSON.stringify(publicInsights)}`,
+      config: {
+        systemInstruction: STORY_SYSTEM_PROMPT,
+        temperature: 0.6,
+      },
+    });
+
+    return NextResponse.json({
+      story: response.text ?? "Could not generate story.",
+    });
+  } catch (err) {
+    const message =
+      err instanceof Error ? err.message : "Failed to generate story.";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}
