@@ -8,102 +8,105 @@ import { ChatSection } from "../components/ChatSection";
 import { PlanSection } from "../components/PlanSection";
 import { StorySection } from "../components/StorySection";
 import { useReview } from "../context/ReviewContext";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { BrutalButton } from "@/components/ui/BrutalButton";
 
-type TabId = "upload" | "analysis" | "plan" | "share";
+type StepId = "upload" | "analysis" | "ask" | "plan" | "story";
+
+const STEPS: { id: StepId; num: string; label: string }[] = [
+  { id: "upload", num: "01", label: "UPLOAD" },
+  { id: "analysis", num: "02", label: "ANALYSIS" },
+  { id: "ask", num: "03", label: "ASK" },
+  { id: "plan", num: "04", label: "PLAN" },
+  { id: "story", num: "05", label: "STORY" },
+];
 
 export default function HomePage() {
-  const [activeTab, setActiveTab] = useState<TabId>("upload");
+  const [activeStep, setActiveStep] = useState<StepId>("upload");
   const { analysisResult, resetAll } = useReview();
 
   const handleStartOver = () => {
     resetAll();
-    setActiveTab("upload");
+    setActiveStep("upload");
   };
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
+    <div className="min-h-screen bg-paper text-ink">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-emerald-500 focus:px-3 focus:py-1.5 focus:text-xs focus:font-semibold focus:text-black"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:border-3 focus:border-ink focus:bg-acid focus:px-3 focus:py-2 focus:font-mono focus:text-xs focus:font-bold focus:text-ink"
       >
         Skip to main content
       </a>
-      <Tabs
-        value={activeTab}
-        onValueChange={(v) => setActiveTab(v as TabId)}
-        className="space-y-6"
-      >
-        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-gray-800 pb-6">
-          <div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-300">
-              GenAI-Powered Reflection
-            </div>
-            <h1 className="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl">
-              Year-in-Review Analyst
+
+      {/* Sticky Neo-Brutalist Top Bar & Progress Stepper */}
+      <header className="sticky top-0 z-40 border-b-4 border-ink bg-paper">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
+          <div className="flex items-center gap-3">
+            <span className="border-3 border-ink bg-ink px-2.5 py-1 font-mono text-xs font-bold uppercase text-acid">
+              GENAI // ANALYST
+            </span>
+            <h1 className="font-display text-xl font-bold uppercase tracking-tight text-ink sm:text-2xl">
+              YEAR-IN-REVIEW
             </h1>
-            <p className="mt-1 text-sm text-gray-400">
-              Honest, evidence-grounded insights from your raw logs and notes.
-            </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <TabsList aria-label="Workflow steps">
-              <TabsTrigger value="upload">1. Upload</TabsTrigger>
-              <TabsTrigger
-                value="analysis"
-                disabled={!analysisResult}
-                title={!analysisResult ? "Run analysis first" : undefined}
-              >
-                2. Analysis &amp; Q&amp;A
-              </TabsTrigger>
-              <TabsTrigger
-                value="plan"
-                disabled={!analysisResult}
-                title={!analysisResult ? "Run analysis first" : undefined}
-              >
-                3. Plan
-              </TabsTrigger>
-              <TabsTrigger
-                value="share"
-                disabled={!analysisResult}
-                title={!analysisResult ? "Run analysis first" : undefined}
-              >
-                4. Share
-              </TabsTrigger>
-            </TabsList>
+          <div className="flex flex-wrap items-center gap-2">
+            <nav aria-label="Workflow steps" className="flex flex-wrap gap-1.5">
+              {STEPS.map((step) => {
+                const isActive = activeStep === step.id;
+                const isDisabled = step.id !== "upload" && !analysisResult;
+                return (
+                  <button
+                    key={step.id}
+                    type="button"
+                    disabled={isDisabled}
+                    title={isDisabled ? "Run analysis first" : undefined}
+                    aria-current={isActive ? "step" : undefined}
+                    onClick={() => setActiveStep(step.id)}
+                    className={`min-h-[44px] border-3 border-ink px-3 py-1.5 font-mono text-xs font-bold uppercase transition ${
+                      isActive
+                        ? "bg-acid text-ink shadow-brutal-sm"
+                        : isDisabled
+                        ? "bg-hatched cursor-not-allowed bg-paper text-ink/50 opacity-70"
+                        : "bg-white text-ink hover:bg-mint"
+                    }`}
+                  >
+                    {step.num} {step.label}
+                  </button>
+                );
+              })}
+            </nav>
 
             {analysisResult && (
-              <button
+              <BrutalButton
                 type="button"
+                variant="danger"
                 onClick={handleStartOver}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-gray-700 bg-[#18221c] px-3 py-2 text-xs font-medium text-gray-300 transition hover:border-red-500/40 hover:text-red-300"
+                className="px-3 py-1.5 text-xs"
               >
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                Start Over
-              </button>
+                START OVER
+              </BrutalButton>
             )}
           </div>
-        </header>
+        </div>
+      </header>
 
-        <main id="main-content">
-          <TabsContent value="upload">
-            <UploadSection
-              onAnalysisComplete={() => setActiveTab("analysis")}
-            />
-          </TabsContent>
-          <TabsContent value="analysis" className="space-y-8">
-            <AnalysisSection />
-            <ChatSection />
-          </TabsContent>
-          <TabsContent value="plan">
-            <PlanSection />
-          </TabsContent>
-          <TabsContent value="share">
-            <StorySection />
-          </TabsContent>
-        </main>
-      </Tabs>
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="mx-auto max-w-6xl px-4 py-8 focus:outline-none sm:px-6"
+      >
+        {activeStep === "upload" && (
+          <UploadSection
+            onAnalysisComplete={() => setActiveStep("analysis")}
+          />
+        )}
+        {activeStep === "analysis" && <AnalysisSection />}
+        {activeStep === "ask" && <ChatSection />}
+        {activeStep === "plan" && <PlanSection />}
+        {activeStep === "story" && <StorySection />}
+      </main>
     </div>
   );
 }

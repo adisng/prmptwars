@@ -9,10 +9,25 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        background: "#090d0b",
-        surface: "#111814",
-        surfaceElevated: "#18221c",
-        accent: "#22c55e",
+        paper: "#F4F1EA",
+        ink: "#0A0A0A",
+        acid: "#FFE500",
+        hotred: "#FF3B30",
+        electric: "#2F5BFF",
+        mint: "#3DFFA2",
+      },
+      boxShadow: {
+        brutal: "6px 6px 0 0 #0A0A0A",
+        "brutal-sm": "3px 3px 0 0 #0A0A0A",
+        "brutal-lg": "10px 10px 0 0 #0A0A0A",
+      },
+      borderWidth: {
+        3: "3px",
+        4: "4px",
+      },
+      fontFamily: {
+        display: ["var(--font-display)", "system-ui", "sans-serif"],
+        mono: ["var(--font-mono)", "ui-monospace", "monospace"],
       },
     },
   },

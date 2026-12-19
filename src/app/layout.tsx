@@ -1,7 +1,20 @@
 import type { Metadata } from "next";
-import { Toaster } from "sonner";
+import { Space_Grotesk, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { ReviewProvider } from "@/context/ReviewContext";
+import { LoadingScreen } from "@/components/LoadingScreen";
+
+const spaceGrotesk = Space_Grotesk({
+  subsets: ["latin"],
+  weight: ["700"],
+  variable: "--font-display",
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  weight: ["400", "700"],
+  variable: "--font-mono",
+});
 
 export const metadata: Metadata = {
   title: "Year-in-Review Analyst | Evidence-Grounded GenAI Reflection",
@@ -15,10 +28,13 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark">
-      <body className="min-h-screen bg-[#090d0b] text-gray-100 antialiased">
+    <html
+      lang="en"
+      className={`${spaceGrotesk.variable} ${jetbrainsMono.variable}`}
+    >
+      <body className="min-h-screen bg-paper text-ink antialiased">
+        <LoadingScreen />
         <ReviewProvider>{children}</ReviewProvider>
-        <Toaster theme="dark" position="bottom-right" richColors />
       </body>
     </html>
   );

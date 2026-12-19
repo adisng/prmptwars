@@ -1,31 +1,32 @@
 "use client";
 
 import React, { useState } from "react";
-import { Target, Sparkles } from "lucide-react";
-import { toast } from "sonner";
+import { Sparkles } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { useReview } from "@/context/ReviewContext";
-import { Card } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
+import { BrutalButton } from "@/components/ui/BrutalButton";
+import { BrutalCard } from "@/components/ui/BrutalCard";
+import { BrutalBadge } from "@/components/ui/BrutalBadge";
+import { SectionHeader } from "@/components/ui/SectionHeader";
+import { AnalysisLoader } from "@/components/AnalysisLoader";
 
 export function PlanSection() {
   const { analysisResult, finalPlan, setFinalPlan } = useReview();
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   if (!analysisResult) {
     return (
-      <Card className="flex flex-col items-center gap-3 p-10 text-center text-gray-400">
-        <Target className="h-10 w-10 text-emerald-500/40" aria-hidden="true" />
-        <p className="text-sm">
-          Complete the analysis step first to generate your action plan.
-        </p>
-      </Card>
+      <BrutalCard className="p-10 text-center font-mono text-sm font-bold uppercase">
+        NOTHING HERE YET. UPLOAD DATA.
+      </BrutalCard>
     );
   }
 
   const handleGeneratePlan = async () => {
     setLoading(true);
+    setError(null);
     try {
       const res = await fetch("/api/plan", {
         method: "POST",
@@ -38,7 +39,7 @@ export function PlanSection() {
       }
       setFinalPlan(data.goals ?? []);
     } catch (err) {
-      toast.error(
+      setError(
         err instanceof Error ? err.message : "Failed to generate plan."
       );
     } finally {
@@ -48,73 +49,84 @@ export function PlanSection() {
 
   return (
     <div className="space-y-6">
-      <Card className="flex flex-wrap items-center justify-between gap-4 border-emerald-900/50 p-5">
-        <div>
-          <h2 className="text-lg font-semibold text-white">
-            Next-Year Action Plan
-          </h2>
-          <p className="text-sm text-gray-400">
-            3–5 concrete, realistic goals tied directly to your finalized
-            insights.
-          </p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex-1">
+          <SectionHeader
+            number="04"
+            title="NEXT-YEAR ACTION PLAN"
+            subtitle="3–5 concrete, realistic goals tied directly to your finalized insights."
+          />
         </div>
-        <button
+        <BrutalButton
           type="button"
+          variant="primary"
+          working={loading}
           onClick={handleGeneratePlan}
-          disabled={loading}
-          className="inline-flex items-center gap-2 rounded-lg bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-black hover:bg-emerald-400 disabled:opacity-50"
         >
           <Sparkles className="h-4 w-4" aria-hidden="true" />
-          {loading ? "Generating Plan..." : "Generate My Plan"}
-        </button>
-      </Card>
+          GENERATE MY PLAN
+        </BrutalButton>
+      </div>
+
+      {error && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-2 border-3 border-ink bg-hotred p-3 font-mono text-xs font-bold text-white"
+        >
+          <span>ERROR // {error}</span>
+          <BrutalButton
+            type="button"
+            variant="secondary"
+            onClick={handleGeneratePlan}
+            className="px-3 py-1 text-xs"
+          >
+            RETRY
+          </BrutalButton>
+        </div>
+      )}
 
       {loading && (
-        <div className="grid gap-4 md:grid-cols-2">
-          {[1, 2].map((n) => (
-            <Card key={n} className="space-y-3 p-5">
-              <Skeleton className="h-4 w-24" />
-              <Skeleton className="h-5 w-3/4" />
-              <Skeleton className="h-12 w-full" />
-            </Card>
-          ))}
-        </div>
+        <AnalysisLoader
+          messages={[
+            "REVIEWING FINALIZED INSIGHTS...",
+            "DRAFTING REALISTIC GOALS...",
+          ]}
+          showSkeletonCards
+        />
       )}
 
       <div aria-live="polite">
-      {!loading && finalPlan.length > 0 && (
-        <div className="grid gap-4 md:grid-cols-2">
-          {finalPlan.map((goal, idx) => (
-            <Card key={goal.id || idx} className="flex flex-col justify-between p-5">
-              <div>
-                <div className="mb-2 flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-emerald-400">
-                    <Target className="h-4 w-4" aria-hidden="true" />
-                    Goal {idx + 1}
-                  </span>
-                  <span className="rounded bg-[#18221c] px-2 py-0.5 text-xs text-gray-300">
-                    {goal.timeframe}
-                  </span>
+        {!loading && finalPlan.length > 0 && (
+          <div className="grid gap-4 md:grid-cols-2">
+            {finalPlan.map((goal, idx) => (
+              <BrutalCard
+                key={goal.id || idx}
+                className="flex flex-col justify-between bg-white"
+              >
+                <div>
+                  <div className="mb-3 flex items-center justify-between gap-2">
+                    <span className="border-2 border-ink bg-ink px-2 py-0.5 font-mono text-xs font-bold text-acid">
+                      {String(idx + 1).padStart(2, "0")}
+                    </span>
+                    <BrutalBadge variant="default">{goal.timeframe}</BrutalBadge>
+                  </div>
+                  <h3 className="mb-3 font-display text-lg font-bold uppercase text-ink">
+                    {goal.title}
+                  </h3>
+                  <div className="prose prose-sm max-w-none border-2 border-ink bg-paper p-3 font-mono text-sm text-ink">
+                    <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                      {goal.concrete_action}
+                    </ReactMarkdown>
+                  </div>
                 </div>
-                <h3 className="mb-2 text-base font-semibold text-white">
-                  {goal.title}
-                </h3>
-                <p className="mb-3 text-xs text-gray-400">
-                  <span className="font-medium text-emerald-400">
-                    Based on:{" "}
-                  </span>
+                <div className="mt-3 border-t-2 border-ink pt-2 font-mono text-xs text-ink">
+                  <span className="font-bold uppercase">Based on: </span>
                   {goal.rationale_pattern}
-                </p>
-              </div>
-              <div className="prose prose-invert prose-sm max-w-none rounded-lg border border-emerald-900/40 bg-[#090d0b] p-3 text-sm text-gray-200">
-                <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                  {goal.concrete_action}
-                </ReactMarkdown>
-              </div>
-            </Card>
-          ))}
-        </div>
-      )}
+                </div>
+              </BrutalCard>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

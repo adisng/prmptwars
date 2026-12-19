@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState } from "react";
-import { motion } from "framer-motion";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -10,14 +9,16 @@ import {
   MessageSquareWarning,
 } from "lucide-react";
 import type { InsightItem } from "@/types/review";
-import { Card } from "@/components/ui/card";
-import { Badge, type BadgeProps } from "@/components/ui/badge";
+import { BrutalCard } from "@/components/ui/BrutalCard";
+import { BrutalBadge, type BrutalBadgeProps } from "@/components/ui/BrutalBadge";
+import { BrutalButton } from "@/components/ui/BrutalButton";
+import { BrutalTextarea } from "@/components/ui/BrutalInput";
 import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
+  BrutalDialog,
+  BrutalDialogContent,
+  BrutalDialogTitle,
+  BrutalDialogTrigger,
+} from "@/components/ui/BrutalDialog";
 
 const CATEGORY_LABELS: Record<InsightItem["category"], string> = {
   pattern: "Pattern",
@@ -27,11 +28,17 @@ const CATEGORY_LABELS: Record<InsightItem["category"], string> = {
 
 const CONFIDENCE_VARIANTS: Record<
   InsightItem["confidence_level"],
-  BadgeProps["variant"]
+  BrutalBadgeProps["variant"]
 > = {
-  high: "emerald",
-  medium: "amber",
-  low: "red",
+  high: "mint",
+  medium: "acid",
+  low: "hatched",
+};
+
+const CONFIDENCE_SHORT: Record<InsightItem["confidence_level"], string> = {
+  high: "HIGH",
+  medium: "MED",
+  low: "LOW",
 };
 
 interface InsightCardProps {
@@ -65,173 +72,162 @@ export const InsightCard = React.memo(function InsightCard({
   };
 
   return (
-    <motion.div
-      key={`${item.id}-${item.isRevised ? "revised" : "orig"}`}
-      initial={item.isRevised ? { opacity: 0.4 } : false}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 0.25 }}
-    >
-      <Card
-        className={`p-5 transition ${
-          isPrivate ? "bg-[#0d120f] opacity-75" : ""
+    <BrutalCard className={isPrivate ? "bg-paper opacity-75" : "bg-white"}>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <BrutalBadge variant="default">
+            {CATEGORY_LABELS[item.category]}
+          </BrutalBadge>
+          <BrutalBadge variant={CONFIDENCE_VARIANTS[item.confidence_level]}>
+            {CONFIDENCE_SHORT[item.confidence_level]} CONFIDENCE
+          </BrutalBadge>
+          {item.isRevised && (
+            <BrutalBadge variant="mint">
+              <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+              Updated (revised)
+            </BrutalBadge>
+          )}
+          {item.challengeDecision === "defended" && (
+            <BrutalBadge variant="electric">Defended</BrutalBadge>
+          )}
+          {isPrivate && (
+            <BrutalBadge variant="ink">
+              <EyeOff className="h-3 w-3" aria-hidden="true" />
+              Hidden from story
+            </BrutalBadge>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => onTogglePrivacy(item.id)}
+            aria-pressed={isPrivate}
+            className="inline-flex min-h-[36px] items-center gap-1.5 border-2 border-ink bg-paper px-2.5 py-1 font-mono text-xs font-bold uppercase text-ink hover:bg-acid"
+          >
+            {isPrivate ? (
+              <>
+                <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                Unmark Private
+              </>
+            ) : (
+              <>
+                <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+                Mark as Private
+              </>
+            )}
+          </button>
+
+          <BrutalDialog open={dialogOpen} onOpenChange={setDialogOpen}>
+            <BrutalDialogTrigger asChild>
+              <button
+                type="button"
+                className="inline-flex min-h-[36px] items-center gap-1.5 border-2 border-ink bg-acid px-2.5 py-1 font-mono text-xs font-bold uppercase text-ink hover:bg-mint"
+              >
+                <MessageSquareWarning
+                  className="h-3.5 w-3.5"
+                  aria-hidden="true"
+                />
+                Challenge this
+              </button>
+            </BrutalDialogTrigger>
+            <BrutalDialogContent>
+              <BrutalDialogTitle className="mb-2">
+                Challenge or Reshape Insight
+              </BrutalDialogTitle>
+              <p className="mb-4 border-l-4 border-ink bg-white p-3 font-mono text-xs text-ink">
+                {item.insight}
+              </p>
+              <form onSubmit={handleSubmit} className="space-y-3">
+                <label
+                  htmlFor={`challenge-${item.id}`}
+                  className="block font-mono text-xs font-bold uppercase text-ink"
+                >
+                  Why do you disagree or want to reshape this conclusion?
+                </label>
+                <BrutalTextarea
+                  id={`challenge-${item.id}`}
+                  rows={3}
+                  value={pushbackText}
+                  onChange={(e) => setPushbackText(e.target.value)}
+                  placeholder="e.g., March wasn't low activity—I just tracked work in a different tool."
+                />
+                <div className="flex justify-end gap-2">
+                  <BrutalButton
+                    type="button"
+                    variant="secondary"
+                    onClick={() => setDialogOpen(false)}
+                  >
+                    Cancel
+                  </BrutalButton>
+                  <BrutalButton
+                    type="submit"
+                    variant="primary"
+                    working={loading}
+                    disabled={!pushbackText.trim()}
+                  >
+                    Submit Challenge
+                  </BrutalButton>
+                </div>
+              </form>
+            </BrutalDialogContent>
+          </BrutalDialog>
+        </div>
+      </div>
+
+      <p
+        aria-describedby={item.caveat ? `caveat-${item.id}` : undefined}
+        className={`font-display text-base font-bold leading-snug text-ink ${
+          isPrivate ? "line-through decoration-ink decoration-2" : ""
         }`}
       >
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="default">{CATEGORY_LABELS[item.category]}</Badge>
-            <Badge
-              variant={CONFIDENCE_VARIANTS[item.confidence_level]}
-              className="capitalize"
-            >
-              {item.confidence_level} confidence
-            </Badge>
-            {item.isRevised && (
-              <Badge variant="emerald">
-                <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-                Updated (revised)
-              </Badge>
-            )}
-            {item.challengeDecision === "defended" && (
-              <Badge variant="sky">Defended</Badge>
-            )}
-            {isPrivate && (
-              <Badge variant="purple">
-                <EyeOff className="h-3 w-3" aria-hidden="true" />
-                Hidden from story
-              </Badge>
-            )}
-          </div>
+        {item.insight}
+      </p>
 
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => onTogglePrivacy(item.id)}
-              className="inline-flex items-center gap-1.5 rounded-md border border-gray-700 bg-[#18221c] px-2.5 py-1 text-xs text-gray-300 hover:border-gray-500"
-              aria-pressed={isPrivate}
-            >
-              {isPrivate ? (
-                <>
-                  <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                  Unmark Private
-                </>
-              ) : (
-                <>
-                  <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
-                  Mark as Private
-                </>
-              )}
-            </button>
+      <div className="mt-3 border-2 border-ink border-l-4 bg-paper p-3 font-mono text-xs text-ink">
+        <span className="font-bold uppercase">Evidence // </span>
+        {item.evidence_quote_or_datapoint}
+      </div>
 
-            <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-              <DialogTrigger asChild>
-                <button
-                  type="button"
-                  className="inline-flex items-center gap-1.5 rounded-md border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-300 hover:bg-emerald-500/20"
-                >
-                  <MessageSquareWarning
-                    className="h-3.5 w-3.5"
-                    aria-hidden="true"
-                  />
-                  Challenge this
-                </button>
-              </DialogTrigger>
-              <DialogContent>
-                <DialogTitle className="mb-2">
-                  Challenge or Reshape Insight
-                </DialogTitle>
-                <p className="mb-4 text-xs text-gray-400">{item.insight}</p>
-                <motion.form
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: "auto" }}
-                  transition={{ duration: 0.2 }}
-                  onSubmit={handleSubmit}
-                  className="space-y-3 overflow-hidden"
-                >
-                  <label
-                    htmlFor={`challenge-${item.id}`}
-                    className="block text-xs font-medium text-gray-300"
-                  >
-                    Why do you disagree or want to reshape this conclusion?
-                  </label>
-                  <textarea
-                    id={`challenge-${item.id}`}
-                    rows={3}
-                    value={pushbackText}
-                    onChange={(e) => setPushbackText(e.target.value)}
-                    placeholder="e.g., March wasn't low activity—I just tracked work in a different tool."
-                    className="w-full rounded-lg border border-gray-700 bg-[#090d0b] px-3 py-2 text-xs text-white placeholder-gray-500 focus:border-emerald-500 focus:outline-none"
-                  />
-                  <div className="flex justify-end gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setDialogOpen(false)}
-                      className="rounded-lg border border-gray-700 px-3 py-1.5 text-xs text-gray-300 hover:bg-gray-800"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="submit"
-                      disabled={loading || !pushbackText.trim()}
-                      className="rounded-lg bg-emerald-500 px-4 py-1.5 text-xs font-semibold text-black hover:bg-emerald-400 disabled:opacity-50"
-                    >
-                      {loading ? "Re-evaluating..." : "Submit Challenge"}
-                    </button>
-                  </div>
-                </motion.form>
-              </DialogContent>
-            </Dialog>
-          </div>
-        </div>
-
-        <p
-          aria-describedby={item.caveat ? `caveat-${item.id}` : undefined}
-          className={`text-sm font-medium leading-relaxed text-white ${
-            isPrivate ? "line-through decoration-gray-500" : ""
-          }`}
+      {item.caveat && (
+        <div
+          id={`caveat-${item.id}`}
+          className="mt-2 flex items-start gap-2 border-2 border-ink bg-acid/50 p-2.5 font-mono text-xs font-bold text-ink"
         >
-          {item.insight}
-        </p>
-
-        <div className="mt-3 rounded-lg border border-gray-800/80 bg-[#090d0b] p-3 text-xs text-gray-300">
-          <span className="font-semibold text-emerald-400">Evidence: </span>
-          {item.evidence_quote_or_datapoint}
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>{item.caveat}</span>
         </div>
+      )}
 
-        {item.caveat && (
-          <div
-            id={`caveat-${item.id}`}
-            className="mt-2 flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-950/20 p-2.5 text-xs text-amber-200"
+      {item.isRevised && item.previousInsight && (
+        <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_auto_1fr] sm:items-center">
+          <div className="border-2 border-ink bg-hotred/15 p-2.5 font-mono text-xs">
+            <span className="block font-bold uppercase text-hotred">
+              Previously
+            </span>
+            <span className="line-through text-ink">
+              {item.previousInsight}
+            </span>
+          </div>
+          <span
+            className="text-center font-mono text-base font-bold text-ink"
+            aria-hidden="true"
           >
-            <AlertTriangle
-              className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-400"
-              aria-hidden="true"
-            />
-            <span>{item.caveat}</span>
+            →
+          </span>
+          <div className="border-2 border-ink bg-mint/40 p-2.5 font-mono text-xs">
+            <span className="block font-bold uppercase text-ink">Now</span>
+            <span className="font-bold text-ink">{item.insight}</span>
           </div>
-        )}
+        </div>
+      )}
 
-        {item.isRevised && item.previousInsight && (
-          <div className="mt-2 rounded-lg border border-emerald-500/30 bg-emerald-950/20 p-2.5 text-xs text-gray-300">
-            <div>
-              <span className="font-semibold text-gray-400">Previously: </span>
-              <span className="line-through text-gray-400">
-                {item.previousInsight}
-              </span>
-            </div>
-            <div className="mt-1">
-              <span className="font-semibold text-emerald-400">Now: </span>
-              <span className="text-emerald-200">{item.insight}</span>
-            </div>
-          </div>
-        )}
-
-        {item.revisionNote && (
-          <div className="mt-2 text-xs text-emerald-300/90">
-            <span className="font-semibold">Analyst response: </span>
-            {item.revisionNote}
-          </div>
-        )}
-      </Card>
-    </motion.div>
+      {item.revisionNote && (
+        <div className="mt-2 border-l-4 border-electric pl-3 font-mono text-xs text-ink">
+          <span className="font-bold uppercase">Analyst response: </span>
+          {item.revisionNote}
+        </div>
+      )}
+    </BrutalCard>
   );
 });

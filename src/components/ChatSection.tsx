@@ -1,9 +1,12 @@
 "use client";
 
-import React, { useState } from "react";
-import { Send, MessageSquare } from "lucide-react";
-import { toast } from "sonner";
+import React, { useEffect, useRef, useState } from "react";
+import { Send } from "lucide-react";
 import { useReview } from "@/context/ReviewContext";
+import { BrutalButton } from "@/components/ui/BrutalButton";
+import { BrutalCard } from "@/components/ui/BrutalCard";
+import { BrutalInput } from "@/components/ui/BrutalInput";
+import { SectionHeader } from "@/components/ui/SectionHeader";
 
 export function ChatSection() {
   const {
@@ -14,8 +17,20 @@ export function ChatSection() {
   } = useReview();
   const [question, setQuestion] = useState("");
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const endRef = useRef<HTMLDivElement | null>(null);
 
-  if (!analysisResult) return null;
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: "auto" });
+  }, [conversationHistory, loading]);
+
+  if (!analysisResult) {
+    return (
+      <BrutalCard className="p-10 text-center font-mono text-sm font-bold uppercase">
+        NOTHING HERE YET. UPLOAD DATA.
+      </BrutalCard>
+    );
+  }
 
   const submitQuestion = async (q: string) => {
     if (!q.trim() || loading) return;
@@ -29,6 +44,7 @@ export function ChatSection() {
     addChatMessage(userMsg);
     setQuestion("");
     setLoading(true);
+    setError(null);
 
     try {
       const res = await fetch("/api/chat", {
@@ -54,7 +70,7 @@ export function ChatSection() {
         timestamp: Date.now(),
       });
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to get answer.");
+      setError(err instanceof Error ? err.message : "Failed to get answer.");
     } finally {
       setLoading(false);
     }
@@ -66,82 +82,101 @@ export function ChatSection() {
   };
 
   return (
-    <section
-      aria-label="Interactive Q&A"
-      className="rounded-xl border border-gray-800 bg-[#111814] p-5"
-    >
-      <div className="mb-4 flex items-center gap-2">
-        <MessageSquare className="h-5 w-5 text-emerald-400" aria-hidden="true" />
-        <h3 className="text-base font-semibold text-white">
-          Ask Follow-up Questions
-        </h3>
-      </div>
+    <section aria-label="Interactive Q&A" className="space-y-6">
+      <SectionHeader
+        number="03"
+        title="ASK ABOUT YOUR YEAR"
+        subtitle="Ask anything grounded in your uploaded dataset and analysis."
+      />
 
-      <div className="mb-4 max-h-80 space-y-3 overflow-y-auto pr-1">
-        {conversationHistory.length === 0 ? (
-          <div className="space-y-2">
-            <p className="text-xs text-gray-400">
-              Ask anything about your year, or click a suggested question:
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {[
-                "Which months drained me most, and why?",
-                "What evidence supports my turning point?",
-              ].map((suggested) => (
-                <button
-                  key={suggested}
-                  type="button"
-                  disabled={loading}
-                  onClick={() => submitQuestion(suggested)}
-                  className="rounded-full border border-emerald-500/40 bg-emerald-500/10 px-3 py-1 text-xs text-emerald-300 transition hover:bg-emerald-500/20 disabled:opacity-50"
-                >
-                  {suggested}
-                </button>
-              ))}
+      <BrutalCard>
+        <div className="mb-4 max-h-96 space-y-3 overflow-y-auto pr-1">
+          {conversationHistory.length === 0 ? (
+            <div className="space-y-3">
+              <p className="font-mono text-xs font-bold uppercase text-neutral-700">
+                CLICK A SUGGESTED QUESTION OR TYPE YOUR OWN:
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {[
+                  "Which months drained me the most, and why?",
+                  "What evidence supports my turning point?",
+                ].map((suggested) => (
+                  <button
+                    key={suggested}
+                    type="button"
+                    disabled={loading}
+                    onClick={() => submitQuestion(suggested)}
+                    className="min-h-[44px] border-3 border-ink bg-acid px-3 py-2 font-mono text-xs font-bold text-ink shadow-brutal-sm transition hover:bg-mint disabled:opacity-50"
+                  >
+                    {suggested}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
-        ) : (
-          conversationHistory.map((msg) => (
+          ) : (
+            conversationHistory.map((msg) => (
+              <div
+                key={msg.id}
+                className={`border-3 border-ink p-3.5 font-mono text-sm ${
+                  msg.role === "user"
+                    ? "ml-8 bg-ink text-paper"
+                    : "mr-8 bg-white text-ink shadow-brutal-sm"
+                }`}
+              >
+                <div className="mb-1 text-[11px] font-bold uppercase tracking-wider opacity-75">
+                  {msg.role === "user" ? "YOU" : "ANALYST"}
+                </div>
+                <div className="whitespace-pre-wrap leading-relaxed">
+                  {msg.content}
+                </div>
+              </div>
+            ))
+          )}
+
+          {loading && (
             <div
-              key={msg.id}
-              className={`rounded-lg p-3 text-sm ${
-                msg.role === "user"
-                  ? "ml-8 border border-emerald-500/30 bg-emerald-500/10 text-emerald-100"
-                  : "mr-8 border border-gray-800 bg-[#090d0b] text-gray-200"
-              }`}
+              role="status"
+              aria-live="polite"
+              className="mr-8 inline-block border-3 border-ink bg-acid px-3 py-2 font-mono text-xs font-bold uppercase text-ink"
             >
-              <div className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-gray-400">
-                {msg.role === "user" ? "You" : "Analyst"}
-              </div>
-              <div className="whitespace-pre-wrap leading-relaxed">
-                {msg.content}
-              </div>
+              THINKING_
             </div>
-          ))
-        )}
-      </div>
+          )}
+          <div ref={endRef} />
+        </div>
 
-      <form onSubmit={handleAsk} className="flex gap-2">
-        <label htmlFor="qa-input" className="sr-only">
-          Ask a question about your year
-        </label>
-        <input
-          id="qa-input"
-          type="text"
-          value={question}
-          onChange={(e) => setQuestion(e.target.value)}
-          placeholder="Ask a question grounded in your data..."
-          className="flex-1 rounded-lg border border-gray-700 bg-[#090d0b] px-4 py-2.5 text-sm text-white placeholder-gray-500 focus:border-emerald-500 focus:outline-none"
-        />
-        <button
-          type="submit"
-          disabled={loading || !question.trim()}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-black hover:bg-emerald-400 disabled:opacity-50"
-        >
-          <Send className="h-4 w-4" aria-hidden="true" />
-          {loading ? "Thinking..." : "Ask"}
-        </button>
-      </form>
+        {error && (
+          <div
+            role="alert"
+            className="mb-3 border-3 border-ink bg-hotred p-3 font-mono text-xs font-bold text-white"
+          >
+            ERROR // {error}
+          </div>
+        )}
+
+        <form onSubmit={handleAsk} className="flex flex-wrap gap-2">
+          <label htmlFor="qa-input" className="sr-only">
+            Ask a question about your year
+          </label>
+          <BrutalInput
+            id="qa-input"
+            type="text"
+            value={question}
+            onChange={(e) => setQuestion(e.target.value)}
+            placeholder="Ask a question grounded in your data..."
+            className="flex-1"
+          />
+          <BrutalButton
+            type="submit"
+            variant="primary"
+            working={loading}
+            disabled={!question.trim()}
+          >
+            <Send className="h-4 w-4" aria-hidden="true" />
+            ASK
+          </BrutalButton>
+        </form>
+      </BrutalCard>
     </section>
   );
 }
