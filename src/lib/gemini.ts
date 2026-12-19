@@ -1,7 +1,7 @@
 import { GoogleGenAI, Type } from "@google/genai";
 import type { AnalysisResult } from "@/types/review";
 
-export const GEMINI_MODEL = "gemini-2.0-flash";
+export const GEMINI_MODEL = "gemini-3.8-flash";
 
 /**
  * Initializes the server-side Google GenAI client using GEMINI_API_KEY.
