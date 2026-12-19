@@ -59,7 +59,7 @@ async function callOpenAICompatibleFallback(
               {
                 role: "system",
                 content: isJson
-                  ? `${systemInstruction}\nWrite in clear, warm, everyday English. Return valid JSON only.`
+                  ? `${systemInstruction}\nWrite in clear, warm, everyday English. Return valid JSON only matching this exact schema: ${JSON.stringify(params.config?.responseSchema ?? {})}`
                   : `${systemInstruction}\nWrite in clear, warm, everyday English.`,
               },
             ]
