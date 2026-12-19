@@ -4,7 +4,7 @@ import {
   challengeResponseSchema,
   getGeminiClient,
 } from "@/lib/gemini";
-import { sanitizeShortInput, sanitizeText } from "@/lib/sanitize";
+import { compactDatasetContext, sanitizeShortInput } from "@/lib/sanitize";
 
 const CHALLENGE_SYSTEM_PROMPT = `You are the Year-in-Review Analyst responding to a user challenging one of your insights.
 Re-examine the original dataset and the user's pushback.
@@ -18,8 +18,10 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const insight = body.insight;
     const pushback = sanitizeShortInput(body.pushback ?? "");
-    const csvRawText = sanitizeText(body.csvRawText ?? "");
-    const journalNotes = sanitizeText(body.journalNotes ?? "");
+    const { csvContext, journalContext } = compactDatasetContext(
+      body.csvRawText ?? "",
+      body.journalNotes ?? ""
+    );
 
     if (!insight || !pushback) {
       return NextResponse.json(
@@ -29,10 +31,10 @@ export async function POST(req: NextRequest) {
     }
 
     const prompt = `Original CSV Data:
-${csvRawText || "(None)"}
+${csvContext || "(None)"}
 
 Original Journal Notes:
-${journalNotes || "(None)"}
+${journalContext || "(None)"}
 
 Insight Being Challenged:
 ${JSON.stringify(insight)}

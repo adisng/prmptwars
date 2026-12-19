@@ -15,3 +15,17 @@ export function sanitizeText(input: string, maxLength = MAX_TEXT_LENGTH): string
 export function sanitizeShortInput(input: string): string {
   return sanitizeText(input, MAX_PROMPT_INPUT_LENGTH);
 }
+
+const MAX_FOLLOWUP_CONTEXT_CHARS = 8000;
+
+export function compactDatasetContext(
+  csvRawText: string,
+  journalNotes: string
+): { csvContext: string; journalContext: string } {
+  const cleanCsv = sanitizeText(csvRawText, MAX_FOLLOWUP_CONTEXT_CHARS);
+  const cleanJournal = sanitizeText(journalNotes, MAX_FOLLOWUP_CONTEXT_CHARS);
+  return {
+    csvContext: cleanCsv,
+    journalContext: cleanJournal,
+  };
+}

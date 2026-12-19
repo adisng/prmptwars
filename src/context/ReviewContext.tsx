@@ -1,6 +1,12 @@
 "use client";
 
-import React, { createContext, useContext, useState } from "react";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useMemo,
+  useState,
+} from "react";
 import type {
   AnalysisResult,
   ChatMessage,
@@ -49,62 +55,78 @@ export function ReviewProvider({ children }: { children: React.ReactNode }) {
   const [finalPlan, setFinalPlan] = useState<PlanGoal[]>([]);
   const [shareableStory, setShareableStory] = useState<string>("");
 
-  const updateInsight = (id: string, updated: Partial<InsightItem>) => {
-    setAnalysisResult((prev) => {
-      if (!prev) return prev;
-      return {
-        ...prev,
-        insights: prev.insights.map((item) =>
-          item.id === id ? { ...item, ...updated } : item
-        ),
-      };
-    });
-  };
+  const updateInsight = useCallback(
+    (id: string, updated: Partial<InsightItem>) => {
+      setAnalysisResult((prev) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          insights: prev.insights.map((item) =>
+            item.id === id ? { ...item, ...updated } : item
+          ),
+        };
+      });
+    },
+    []
+  );
 
-  const addChatMessage = (msg: ChatMessage) => {
+  const addChatMessage = useCallback((msg: ChatMessage) => {
     setConversationHistory((prev) => [...prev, msg]);
-  };
+  }, []);
 
-  const clearChat = () => setConversationHistory([]);
+  const clearChat = useCallback(() => setConversationHistory([]), []);
 
-  const togglePrivacy = (id: string) => {
+  const togglePrivacy = useCallback((id: string) => {
     setPrivacyFlags((prev) => ({
       ...prev,
       [id]: !prev[id],
     }));
-  };
+  }, []);
 
-  const resetAll = () => {
+  const resetAll = useCallback(() => {
     setRawData(initialState.rawData);
     setAnalysisResult(null);
     setConversationHistory([]);
     setPrivacyFlags({});
     setFinalPlan([]);
     setShareableStory("");
-  };
+  }, []);
+
+  const value = useMemo(
+    () => ({
+      rawData,
+      analysisResult,
+      conversationHistory,
+      privacyFlags,
+      finalPlan,
+      shareableStory,
+      setRawData,
+      setAnalysisResult,
+      updateInsight,
+      addChatMessage,
+      clearChat,
+      togglePrivacy,
+      setFinalPlan,
+      setShareableStory,
+      resetAll,
+    }),
+    [
+      rawData,
+      analysisResult,
+      conversationHistory,
+      privacyFlags,
+      finalPlan,
+      shareableStory,
+      updateInsight,
+      addChatMessage,
+      clearChat,
+      togglePrivacy,
+      resetAll,
+    ]
+  );
 
   return (
-    <ReviewContext.Provider
-      value={{
-        rawData,
-        analysisResult,
-        conversationHistory,
-        privacyFlags,
-        finalPlan,
-        shareableStory,
-        setRawData,
-        setAnalysisResult,
-        updateInsight,
-        addChatMessage,
-        clearChat,
-        togglePrivacy,
-        setFinalPlan,
-        setShareableStory,
-        resetAll,
-      }}
-    >
-      {children}
-    </ReviewContext.Provider>
+    <ReviewContext.Provider value={value}>{children}</ReviewContext.Provider>
   );
 }
 

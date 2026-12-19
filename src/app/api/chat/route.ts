@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { GEMINI_MODEL, getGeminiClient } from "@/lib/gemini";
-import { sanitizeShortInput, sanitizeText } from "@/lib/sanitize";
+import { compactDatasetContext, sanitizeShortInput } from "@/lib/sanitize";
 
 const CHAT_SYSTEM_PROMPT = `You are the Year-in-Review Analyst answering follow-up questions about the user's year.
 Ground every answer in specific evidence (dates, categories, quotes) from the provided dataset and prior analysis.
@@ -11,8 +11,10 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const question = sanitizeShortInput(body.question ?? "");
-    const csvRawText = sanitizeText(body.csvRawText ?? "");
-    const journalNotes = sanitizeText(body.journalNotes ?? "");
+    const { csvContext, journalContext } = compactDatasetContext(
+      body.csvRawText ?? "",
+      body.journalNotes ?? ""
+    );
     const analysisResult = body.analysisResult ?? null;
     const history = Array.isArray(body.conversationHistory)
       ? body.conversationHistory.slice(-10)
@@ -33,10 +35,10 @@ export async function POST(req: NextRequest) {
       .join("\n");
 
     const prompt = `Original CSV Data:
-${csvRawText || "(None)"}
+${csvContext || "(None)"}
 
 Original Journal Notes:
-${journalNotes || "(None)"}
+${journalContext || "(None)"}
 
 Prior Analysis JSON:
 ${JSON.stringify(analysisResult)}
