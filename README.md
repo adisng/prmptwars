@@ -5,11 +5,16 @@ A GenAI-powered web application that transforms a person's or team's year of raw
 ## Features
 
 1. **Multi-Format Data Ingestion**: Turns a person's or team's year of **journal notes, calendar exports, expense or activity CSVs, project logs, and retrospectives** into structured context—or click **Try Sample Data** for an instant demo.
-2. **Honest, Insight-Rich Reflection**: Uses Gemini (`responseSchema`) for **uncovering patterns, turning points, and blind spots**—with **every insight tied to specific evidence** inline and **a plain admission when the evidence is thin** (visible low-confidence badges + caveat text).
+2. **Honest, Insight-Rich Reflection**: Uses Gemini (`responseSchema`) for **uncovering patterns, turning points, and blind spots**—with a brief honest executive summary, **every insight tied to specific evidence** inline, and **a plain admission when the evidence is thin** (visible low-confidence badges + caveat text).
 3. **Interactive Q&A**: Let users **ask anything about their year, such as "which months drained me most, and why?"** (including a one-click suggested question chip), grounded in the uploaded dataset and conversation history.
 4. **Challenge or Reshape Conclusions**: Push back on any insight; Gemini re-evaluates the original data and either **revises** it (with a visible `Previously → Now` diff) or **defends** it with clearer evidence.
 5. **A Realistic Plan for the Year Ahead**: Generates 3–5 concrete goals, each explicitly linked back to the insight that motivated it.
 6. **A Shareable Year-in-Review Story**: Leaves out anything the user marks private (with visible strikethroughs and an exclusion confirmation banner) and compiles non-private insights into a 200–300 word narrative with one-click copy.
+
+## Efficiency & Context Guardrails
+
+- **Context Capping**: `compactDatasetContext` in `src/lib/sanitize.ts` caps follow-up CSV and journal context at 8,000 characters per turn.
+- **History Slicing**: `/api/chat/route.ts` slices `conversationHistory` to the most recent 10 turns (`slice(-10)`) to keep latency and token usage bounded.
 
 ## Setup
 

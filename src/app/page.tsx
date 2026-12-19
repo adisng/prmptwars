@@ -1,77 +1,91 @@
 "use client";
 
 import React, { useState } from "react";
+import { RotateCcw } from "lucide-react";
 import { UploadSection } from "../components/UploadSection";
 import { AnalysisSection } from "../components/AnalysisSection";
 import { ChatSection } from "../components/ChatSection";
 import { PlanSection } from "../components/PlanSection";
 import { StorySection } from "../components/StorySection";
 import { useReview } from "../context/ReviewContext";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 type TabId = "upload" | "analysis" | "plan" | "share";
 
-const TABS: { id: TabId; label: string }[] = [
-  { id: "upload", label: "1. Upload" },
-  { id: "analysis", label: "2. Analysis & Q&A" },
-  { id: "plan", label: "3. Plan" },
-  { id: "share", label: "4. Share" },
-];
-
 export default function HomePage() {
   const [activeTab, setActiveTab] = useState<TabId>("upload");
-  const { analysisResult } = useReview();
+  const { analysisResult, resetAll } = useReview();
+
+  const handleStartOver = () => {
+    resetAll();
+    setActiveTab("upload");
+  };
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
-      <header className="mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-gray-800 pb-6">
-        <div>
-          <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-300">
-            GenAI-Powered Reflection
+      <Tabs
+        value={activeTab}
+        onValueChange={(v) => setActiveTab(v as TabId)}
+        className="space-y-6"
+      >
+        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-gray-800 pb-6">
+          <div>
+            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-300">
+              GenAI-Powered Reflection
+            </div>
+            <h1 className="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl">
+              Year-in-Review Analyst
+            </h1>
+            <p className="mt-1 text-sm text-gray-400">
+              Honest, evidence-grounded insights from your raw logs and notes.
+            </p>
           </div>
-          <h1 className="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl">
-            Year-in-Review Analyst
-          </h1>
-          <p className="mt-1 text-sm text-gray-400">
-            Honest, evidence-grounded insights from your raw logs and notes.
-          </p>
-        </div>
 
-        <nav aria-label="Workflow steps" className="flex flex-wrap gap-2">
-          {TABS.map((tab) => {
-            const isActive = activeTab === tab.id;
-            const isDisabled = tab.id !== "upload" && !analysisResult;
-            return (
+          <div className="flex flex-wrap items-center gap-3">
+            <TabsList aria-label="Workflow steps">
+              <TabsTrigger value="upload">1. Upload</TabsTrigger>
+              <TabsTrigger value="analysis" disabled={!analysisResult}>
+                2. Analysis &amp; Q&amp;A
+              </TabsTrigger>
+              <TabsTrigger value="plan" disabled={!analysisResult}>
+                3. Plan
+              </TabsTrigger>
+              <TabsTrigger value="share" disabled={!analysisResult}>
+                4. Share
+              </TabsTrigger>
+            </TabsList>
+
+            {analysisResult && (
               <button
-                key={tab.id}
                 type="button"
-                disabled={isDisabled}
-                onClick={() => setActiveTab(tab.id)}
-                className={`rounded-lg px-3.5 py-2 text-xs font-semibold transition ${
-                  isActive
-                    ? "bg-emerald-500 text-black"
-                    : "border border-gray-800 bg-[#111814] text-gray-300 hover:border-emerald-500/40 disabled:cursor-not-allowed disabled:opacity-40"
-                }`}
+                onClick={handleStartOver}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-gray-700 bg-[#18221c] px-3 py-2 text-xs font-medium text-gray-300 transition hover:border-red-500/40 hover:text-red-300"
               >
-                {tab.label}
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                Start Over
               </button>
-            );
-          })}
-        </nav>
-      </header>
+            )}
+          </div>
+        </header>
 
-      <main>
-        {activeTab === "upload" && (
-          <UploadSection onAnalysisComplete={() => setActiveTab("analysis")} />
-        )}
-        {activeTab === "analysis" && (
-          <div className="space-y-8">
+        <main>
+          <TabsContent value="upload">
+            <UploadSection
+              onAnalysisComplete={() => setActiveTab("analysis")}
+            />
+          </TabsContent>
+          <TabsContent value="analysis" className="space-y-8">
             <AnalysisSection />
             <ChatSection />
-          </div>
-        )}
-        {activeTab === "plan" && <PlanSection />}
-        {activeTab === "share" && <StorySection />}
-      </main>
+          </TabsContent>
+          <TabsContent value="plan">
+            <PlanSection />
+          </TabsContent>
+          <TabsContent value="share">
+            <StorySection />
+          </TabsContent>
+        </main>
+      </Tabs>
     </div>
   );
 }

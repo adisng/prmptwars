@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Toaster } from "sonner";
 import "./globals.css";
 import { ReviewProvider } from "@/context/ReviewContext";
 
@@ -17,6 +18,7 @@ export default function RootLayout({
     <html lang="en" className="dark">
       <body className="min-h-screen bg-[#090d0b] text-gray-100 antialiased">
         <ReviewProvider>{children}</ReviewProvider>
+        <Toaster theme="dark" position="bottom-right" richColors />
       </body>
     </html>
   );

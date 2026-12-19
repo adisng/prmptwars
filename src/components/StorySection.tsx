@@ -1,8 +1,14 @@
 "use client";
 
 import React, { useState } from "react";
+import { motion } from "framer-motion";
 import { Copy, Check, EyeOff, Share2 } from "lucide-react";
+import { toast } from "sonner";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { useReview } from "@/context/ReviewContext";
+import { Card } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export function StorySection() {
   const {
@@ -12,14 +18,16 @@ export function StorySection() {
     setShareableStory,
   } = useReview();
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
   if (!analysisResult) {
     return (
-      <div className="rounded-xl border border-gray-800 bg-[#111814] p-8 text-center text-gray-400">
-        Complete the analysis step first to compile your shareable story.
-      </div>
+      <Card className="flex flex-col items-center gap-3 p-10 text-center text-gray-400">
+        <Share2 className="h-10 w-10 text-emerald-500/40" aria-hidden="true" />
+        <p className="text-sm">
+          Complete the analysis step first to compile your shareable story.
+        </p>
+      </Card>
     );
   }
 
@@ -32,7 +40,6 @@ export function StorySection() {
 
   const handleGenerateStory = async () => {
     setLoading(true);
-    setError(null);
     try {
       const res = await fetch("/api/story", {
         method: "POST",
@@ -45,7 +52,7 @@ export function StorySection() {
       }
       setShareableStory(data.story);
     } catch (err) {
-      setError(
+      toast.error(
         err instanceof Error ? err.message : "Failed to generate story."
       );
     } finally {
@@ -57,12 +64,13 @@ export function StorySection() {
     if (!shareableStory) return;
     await navigator.clipboard.writeText(shareableStory);
     setCopied(true);
+    toast.success("Story copied to clipboard");
     setTimeout(() => setCopied(false), 2000);
   };
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-emerald-900/50 bg-[#111814] p-5">
+      <Card className="flex flex-wrap items-center justify-between gap-4 border-emerald-900/50 p-5">
         <div>
           <h2 className="text-lg font-semibold text-white">
             Shareable Story &amp; Privacy Redaction
@@ -81,10 +89,10 @@ export function StorySection() {
           <Share2 className="h-4 w-4" aria-hidden="true" />
           {loading ? "Compiling Story..." : "Generate Shareable Story"}
         </button>
-      </div>
+      </Card>
 
       {privateInsights.length > 0 && (
-        <div className="rounded-xl border border-purple-500/30 bg-purple-950/15 p-4">
+        <Card className="border-purple-500/30 bg-purple-950/15 p-4">
           <h3 className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-purple-300">
             <EyeOff className="h-4 w-4" aria-hidden="true" />
             Redacted from Story ({privateInsights.length})
@@ -96,53 +104,64 @@ export function StorySection() {
               </li>
             ))}
           </ul>
-        </div>
+        </Card>
       )}
 
-      {error && (
-        <div
-          role="alert"
-          className="rounded-lg border border-red-500/40 bg-red-950/30 p-3 text-sm text-red-300"
+      {loading && (
+        <Card className="space-y-3 p-6">
+          <Skeleton className="h-5 w-48" />
+          <Skeleton className="h-3 w-full" />
+          <Skeleton className="h-3 w-full" />
+          <Skeleton className="h-3 w-4/5" />
+        </Card>
+      )}
+
+      {!loading && shareableStory && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.3 }}
         >
-          {error}
-        </div>
-      )}
-
-      {shareableStory && (
-        <div className="rounded-xl border border-gray-800 bg-[#111814] p-6">
-          <div className="mb-4 rounded-lg border border-emerald-500/30 bg-emerald-950/20 px-3 py-2 text-xs text-emerald-300">
-            {privateInsights.length > 0
-              ? `This story excludes ${privateInsights.length} item${
-                  privateInsights.length === 1 ? "" : "s"
-                } you marked private.`
-              : "No items were marked private — all insights are included in this story."}
-          </div>
-          <div className="mb-4 flex items-center justify-between">
-            <h3 className="text-base font-semibold text-white">
-              Your Year-in-Review Narrative
-            </h3>
-            <button
-              type="button"
-              onClick={handleCopy}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-gray-700 bg-[#18221c] px-3 py-1.5 text-xs font-medium text-gray-200 hover:border-emerald-500/50"
-            >
-              {copied ? (
-                <>
-                  <Check className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
-                  Copied
-                </>
-              ) : (
-                <>
-                  <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                  Copy to Clipboard
-                </>
-              )}
-            </button>
-          </div>
-          <div className="whitespace-pre-wrap text-sm leading-relaxed text-gray-200">
-            {shareableStory}
-          </div>
-        </div>
+          <Card className="p-6">
+            <div className="mb-4 rounded-lg border border-emerald-500/30 bg-emerald-950/20 px-3 py-2 text-xs text-emerald-300">
+              {privateInsights.length > 0
+                ? `This story excludes ${privateInsights.length} item${
+                    privateInsights.length === 1 ? "" : "s"
+                  } you marked private.`
+                : "No items were marked private — all insights are included in this story."}
+            </div>
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="text-base font-semibold text-white">
+                Your Year-in-Review Narrative
+              </h3>
+              <button
+                type="button"
+                onClick={handleCopy}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-gray-700 bg-[#18221c] px-3 py-1.5 text-xs font-medium text-gray-200 hover:border-emerald-500/50"
+              >
+                {copied ? (
+                  <>
+                    <Check
+                      className="h-3.5 w-3.5 text-emerald-400"
+                      aria-hidden="true"
+                    />
+                    Copied
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                    Copy to Clipboard
+                  </>
+                )}
+              </button>
+            </div>
+            <div className="prose prose-invert prose-sm max-w-none text-sm leading-relaxed text-gray-200">
+              <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                {shareableStory}
+              </ReactMarkdown>
+            </div>
+          </Card>
+        </motion.div>
       )}
     </div>
   );

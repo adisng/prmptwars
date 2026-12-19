@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { Send, MessageSquare } from "lucide-react";
+import { toast } from "sonner";
 import { useReview } from "@/context/ReviewContext";
 
 export function ChatSection() {
@@ -13,7 +14,6 @@ export function ChatSection() {
   } = useReview();
   const [question, setQuestion] = useState("");
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   if (!analysisResult) return null;
 
@@ -29,7 +29,6 @@ export function ChatSection() {
     addChatMessage(userMsg);
     setQuestion("");
     setLoading(true);
-    setError(null);
 
     try {
       const res = await fetch("/api/chat", {
@@ -55,7 +54,7 @@ export function ChatSection() {
         timestamp: Date.now(),
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to get answer.");
+      toast.error(err instanceof Error ? err.message : "Failed to get answer.");
     } finally {
       setLoading(false);
     }
@@ -121,12 +120,6 @@ export function ChatSection() {
           ))
         )}
       </div>
-
-      {error && (
-        <p role="alert" className="mb-3 text-xs text-red-400">
-          {error}
-        </p>
-      )}
 
       <form onSubmit={handleAsk} className="flex gap-2">
         <label htmlFor="qa-input" className="sr-only">

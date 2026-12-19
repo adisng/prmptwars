@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import { ShieldAlert } from "lucide-react";
+import { toast } from "sonner";
 import { useReview } from "@/context/ReviewContext";
 import { InsightCard } from "@/components/InsightCard";
 import type { InsightItem } from "@/types/review";
@@ -14,7 +15,6 @@ export function AnalysisSection() {
     privacyFlags,
     togglePrivacy,
   } = useReview();
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   if (!analysisResult) {
     return (
@@ -25,7 +25,6 @@ export function AnalysisSection() {
   }
 
   const handleChallenge = async (insight: InsightItem, pushback: string) => {
-    setErrorMsg(null);
     try {
       const res = await fetch("/api/challenge", {
         method: "POST",
@@ -54,7 +53,7 @@ export function AnalysisSection() {
         revisionNote: data.revision_note,
       });
     } catch (err) {
-      setErrorMsg(
+      toast.error(
         err instanceof Error ? err.message : "Failed to submit challenge."
       );
       throw err;
@@ -81,15 +80,6 @@ export function AnalysisSection() {
           </div>
         </div>
       </div>
-
-      {errorMsg && (
-        <div
-          role="alert"
-          className="rounded-lg border border-red-500/40 bg-red-950/30 p-3 text-sm text-red-300"
-        >
-          {errorMsg}
-        </div>
-      )}
 
       {(
         [

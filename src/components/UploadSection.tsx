@@ -2,9 +2,11 @@
 
 import React, { useState } from "react";
 import { FileSpreadsheet, Sparkles, Upload, AlertCircle, BookOpen } from "lucide-react";
+import { toast } from "sonner";
 import { useReview } from "@/context/ReviewContext";
 import { parseActivityCsv } from "@/lib/csv";
 import { SAMPLE_CSV, SAMPLE_JOURNAL } from "@/lib/sampleData";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface UploadSectionProps {
   onAnalysisComplete: () => void;
@@ -16,7 +18,6 @@ export function UploadSection({ onAnalysisComplete }: UploadSectionProps) {
   const [csvText, setCsvText] = useState(rawData.csvRawText);
   const [journalText, setJournalText] = useState(rawData.journalNotes);
   const [csvError, setCsvError] = useState<string | null>(null);
-  const [apiError, setApiError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -36,12 +37,10 @@ export function UploadSection({ onAnalysisComplete }: UploadSectionProps) {
     setCsvText(SAMPLE_CSV);
     setJournalText(SAMPLE_JOURNAL);
     setCsvError(null);
-    setApiError(null);
   };
 
   const handleAnalyze = async (e: React.FormEvent) => {
     e.preventDefault();
-    setApiError(null);
 
     const parsed = parseActivityCsv(csvText);
     if (parsed.error) {
@@ -51,7 +50,7 @@ export function UploadSection({ onAnalysisComplete }: UploadSectionProps) {
     setCsvError(null);
 
     if (!csvText.trim() && !journalText.trim()) {
-      setApiError("Please provide either a CSV activity log or journal notes.");
+      toast.error("Please provide either a CSV activity log or journal notes.");
       return;
     }
 
@@ -81,7 +80,7 @@ export function UploadSection({ onAnalysisComplete }: UploadSectionProps) {
       setShareableStory("");
       onAnalysisComplete();
     } catch (err) {
-      setApiError(
+      toast.error(
         err instanceof Error ? err.message : "Failed to run analysis."
       );
     } finally {
@@ -188,13 +187,11 @@ export function UploadSection({ onAnalysisComplete }: UploadSectionProps) {
         </div>
       </div>
 
-      {apiError && (
-        <div
-          role="alert"
-          className="flex items-start gap-2 rounded-lg border border-red-500/40 bg-red-950/30 p-4 text-sm text-red-300"
-        >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{apiError}</span>
+      {loading && (
+        <div className="space-y-3 rounded-xl border border-gray-800 bg-[#111814] p-5">
+          <Skeleton className="h-4 w-48" />
+          <Skeleton className="h-3 w-full" />
+          <Skeleton className="h-3 w-5/6" />
         </div>
       )}
 
