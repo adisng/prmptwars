@@ -117,45 +117,55 @@ export function UploadSection({ onAnalysisComplete }: UploadSectionProps) {
 
   return (
     <form onSubmit={handleAnalyze} className="space-y-6">
-      <SectionHeader
-        number="01"
-        title="UPLOAD YOUR YEAR"
-        subtitle="Bring calendar exports, expense logs, activity/project CSVs, journal notes, or retrospectives (you or your team)."
-      />
+      <div className="grid gap-4 lg:grid-cols-[1.2fr_1fr] lg:items-center">
+        <SectionHeader
+          number="01"
+          title="UPLOAD YOUR YEAR"
+          subtitle="Calendar exports, expense logs, activity/project CSVs, journal notes, or retrospectives (you or your team)."
+        />
 
-      {/* Primary Sample Data CTA + Dropzone */}
-      <div className="grid gap-4 md:grid-cols-[1fr_auto] md:items-stretch">
-        <label
-          onDragOver={(e) => {
-            e.preventDefault();
-            setIsDragOver(true);
-          }}
-          onDragLeave={() => setIsDragOver(false)}
-          onDrop={handleDrop}
-          className={`flex min-h-[96px] cursor-pointer flex-col items-center justify-center border-4 border-dashed border-ink p-4 text-center font-mono text-sm font-bold uppercase transition ${
-            isDragOver ? "bg-ink text-paper" : "bg-white text-ink hover:bg-acid/30"
-          }`}
-        >
-          <Upload className="mb-1.5 h-5 w-5" aria-hidden="true" />
-          <span>DROP .CSV FILE HERE OR CLICK TO BROWSE</span>
-          <input
-            type="file"
-            accept=".csv,text/csv"
-            onChange={handleFileUpload}
-            className="sr-only"
-            aria-label="Upload CSV file"
-          />
-        </label>
-
-        <BrutalButton
-          type="button"
-          variant="primary"
-          onClick={handleTrySample}
-          className="px-6 py-4 text-base"
-        >
-          TRY SAMPLE DATA →
-        </BrutalButton>
+        <div className="flex flex-wrap items-stretch gap-3 lg:justify-end">
+          <BrutalButton
+            type="button"
+            variant="primary"
+            onClick={handleTrySample}
+            className="flex-1 px-5 py-3 text-sm sm:flex-none"
+          >
+            TRY SAMPLE DATA →
+          </BrutalButton>
+          <BrutalButton
+            type="submit"
+            variant="mint"
+            working={loading}
+            className="flex-1 px-5 py-3 text-sm sm:flex-none"
+          >
+            RUN ANALYSIS →
+          </BrutalButton>
+        </div>
       </div>
+
+      {/* Compact Dropzone */}
+      <label
+        onDragOver={(e) => {
+          e.preventDefault();
+          setIsDragOver(true);
+        }}
+        onDragLeave={() => setIsDragOver(false)}
+        onDrop={handleDrop}
+        className={`flex min-h-[76px] cursor-pointer items-center justify-center gap-3 border-4 border-dashed border-ink px-4 py-3 text-center font-mono text-xs font-bold uppercase transition sm:text-sm ${
+          isDragOver ? "bg-ink text-paper" : "bg-white text-ink hover:bg-acid/30"
+        }`}
+      >
+        <Upload className="h-5 w-5 shrink-0" aria-hidden="true" />
+        <span>DROP .CSV FILE HERE OR CLICK TO BROWSE</span>
+        <input
+          type="file"
+          accept=".csv,text/csv"
+          onChange={handleFileUpload}
+          className="sr-only"
+          aria-label="Upload CSV file"
+        />
+      </label>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <BrutalCard className="flex flex-col">
@@ -241,7 +251,15 @@ export function UploadSection({ onAnalysisComplete }: UploadSectionProps) {
         />
       )}
 
-      <div className="flex justify-end">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t-3 border-ink pt-4">
+        <div className="flex flex-wrap gap-2 font-mono text-xs font-bold uppercase">
+          <span className="border-2 border-ink bg-white px-2.5 py-1">
+            CSV: {csvText.trim() ? `${csvText.trim().split("\n").length - 1} ROWS` : "EMPTY"}
+          </span>
+          <span className="border-2 border-ink bg-white px-2.5 py-1">
+            NOTES: {journalText.trim() ? `${journalText.trim().length} CHARS` : "EMPTY"}
+          </span>
+        </div>
         <BrutalButton type="submit" variant="mint" working={loading}>
           RUN EVIDENCE-GROUNDED ANALYSIS →
         </BrutalButton>
