@@ -7,11 +7,13 @@ import "@testing-library/jest-dom/vitest";
 import { ReviewProvider } from "@/context/ReviewContext";
 import { UploadSection } from "../UploadSection";
 
+const mockUseSession = vi.fn(() => ({
+  data: { user: { id: "user-1", role: "user", name: "Test User" } },
+  status: "authenticated",
+}));
+
 vi.mock("next-auth/react", () => ({
-  useSession: () => ({
-    data: { user: { id: "user-1", role: "user", name: "Test User" } },
-    status: "authenticated",
-  }),
+  useSession: () => mockUseSession(),
 }));
 
 describe("UploadSection", () => {
@@ -48,5 +50,21 @@ describe("UploadSection", () => {
     await user.click(screen.getByRole("button", { name: /run evidence-grounded analysis/i }));
 
     expect(screen.getByRole("alert")).toHaveTextContent(/missing required csv column/i);
+  });
+
+  it("hides custom CSV dropzone and shows guest notice in guest mode", () => {
+    mockUseSession.mockReturnValueOnce({
+      data: { user: { id: "guest-1", role: "guest", name: "Guest" } },
+      status: "authenticated",
+    });
+
+    render(
+      <ReviewProvider>
+        <UploadSection onAnalysisComplete={vi.fn()} />
+      </ReviewProvider>
+    );
+
+    expect(screen.getByText(/guest mode/i)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/upload csv file/i)).not.toBeInTheDocument();
   });
 });
