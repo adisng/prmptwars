@@ -4,6 +4,8 @@ import { sanitizeText } from "@/lib/sanitize";
 import { StoryRequestSchema } from "@/lib/schemas";
 import { requireSession } from "@/lib/auth-guard";
 
+const MAX_STORY_INSIGHTS_CHARS = 16000;
+
 const STORY_SYSTEM_PROMPT = `You are a thoughtful writer compiling a warm, honest, readable 200-300 word Year-in-Review narrative.
 CRITICAL PRIVACY RULE: You are ONLY given non-private insights. Do not invent or reference any omitted/private topics.
 Write in first person ("I") or second person ("You") — use first person ("This year...") so it reads like a shareable personal or team reflection. Keep it between 200 and 300 words, grounded in the provided insights.`;
@@ -29,19 +31,9 @@ export async function POST(req: NextRequest) {
     }
     const publicInsights = parsedBody.data.publicInsights;
 
-    if (publicInsights.length === 0) {
-      return NextResponse.json(
-        {
-          error:
-            "All insights are marked private. Unmark at least one insight to generate a shareable story.",
-        },
-        { status: 400 }
-      );
-    }
-
     const ai = getGeminiClient();
     const response = await generateWithFallback(ai, {
-      contents: `Non-private insights to include:\n${sanitizeText(JSON.stringify(publicInsights), 16000)}`,
+      contents: `Non-private insights to include:\n${sanitizeText(JSON.stringify(publicInsights), MAX_STORY_INSIGHTS_CHARS)}`,
       config: {
         systemInstruction: STORY_SYSTEM_PROMPT,
         temperature: 0.6,

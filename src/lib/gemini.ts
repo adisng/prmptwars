@@ -12,12 +12,18 @@ export const GEMINI_FALLBACK_MODELS = [
 const MODEL_TIMEOUT_MS = 12_000;
 
 function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
   return Promise.race([
     promise,
-    new Promise<never>((_, reject) =>
-      setTimeout(() => reject(new Error(`503 Model timeout after ${ms}ms`)), ms)
-    ),
-  ]);
+    new Promise<never>((_, reject) => {
+      timer = setTimeout(
+        () => reject(new Error(`503 Model timeout after ${ms}ms`)),
+        ms
+      );
+    }),
+  ]).finally(() => {
+    if (timer !== undefined) clearTimeout(timer);
+  });
 }
 
 const GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions";
@@ -87,7 +93,7 @@ async function callOpenAICompatibleFallback(
 
 /**
  * Calls Gemini with automatic fallback across available Flash models on 503/429/404,
- * and falls back to Groq (if GROQ_API_KEY is set) if all Gemini models fail.
+ * and falls back to Groq and then Sandbase if configured and Gemini models fail.
  */
 export async function generateWithFallback(
   ai: GoogleGenAI,
@@ -163,7 +169,7 @@ export const analysisResponseSchema = {
   properties: {
     summary: {
       type: Type.STRING,
-      description: "2-3 sentence honest executive summary of the year.",
+      description: "Brief honest executive summary of the year.",
     },
     data_coverage_note: {
       type: Type.STRING,

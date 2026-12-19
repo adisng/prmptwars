@@ -2,8 +2,11 @@
 import React from "react";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, cleanup } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 import { StorySection } from "../StorySection";
+
+const mockSetShareableStory = vi.fn();
 
 vi.mock("@/context/ReviewContext", () => ({
   useReview: () => ({
@@ -29,13 +32,15 @@ vi.mock("@/context/ReviewContext", () => ({
     },
     privacyFlags: { "priv-1": true },
     shareableStory: "This year was great.",
-    setShareableStory: vi.fn(),
+    setShareableStory: mockSetShareableStory,
   }),
 }));
 
 describe("StorySection", () => {
   afterEach(() => {
     cleanup();
+    mockSetShareableStory.mockReset();
+    vi.restoreAllMocks();
   });
 
   it("shows redacted items and privacy exclusion banner above story", () => {
@@ -45,5 +50,27 @@ describe("StorySection", () => {
     expect(
       screen.getByText(/THIS STORY EXCLUDES 1 ITEM YOU MARKED PRIVATE/i)
     ).toBeInTheDocument();
+  });
+
+  it("excludes private insights from /api/story request body when generating", async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi.fn().mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ story: "Compiled public narrative." }),
+    });
+    global.fetch = fetchMock as unknown as typeof fetch;
+
+    render(<StorySection />);
+    await user.click(
+      screen.getByRole("button", { name: /generate shareable story/i })
+    );
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const body = String(fetchMock.mock.calls[0][1]?.body ?? "");
+    expect(body).toContain("Public work insight");
+    expect(body).not.toContain("Private health insight");
+    expect(mockSetShareableStory).toHaveBeenCalledWith(
+      "Compiled public narrative."
+    );
   });
 });

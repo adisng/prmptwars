@@ -19,4 +19,33 @@ describe("authOptions redirect callback", () => {
     const out = await redirect({ url: "https://evil.example.com/phish", baseUrl });
     expect(out).toBe(baseUrl);
   });
+
+  it("assigns role based on provider in jwt callback and propagates to session", async () => {
+    const jwtCb = authOptions.callbacks?.jwt!;
+    const sessionCb = authOptions.callbacks?.session!;
+
+    const googleToken = await jwtCb({
+      token: {},
+      user: { id: "u-google" },
+      account: { provider: "google", type: "oauth", providerAccountId: "1" },
+    });
+    expect(googleToken.role).toBe("user");
+
+    const guestToken = await jwtCb({
+      token: {},
+      user: { id: "guest-1" },
+      account: { provider: "guest", type: "credentials", providerAccountId: "g" },
+    });
+    expect(guestToken.role).toBe("guest");
+
+    const session = await sessionCb({
+      session: { user: { id: "", role: "guest" }, expires: "" },
+      token: googleToken,
+      user: { id: "u-google", email: "ada@example.com", emailVerified: null },
+      newSession: undefined,
+      trigger: "update",
+    });
+    expect((session.user as { id?: string; role?: string }).id).toBe("u-google");
+    expect((session.user as { id?: string; role?: string }).role).toBe("user");
+  });
 });

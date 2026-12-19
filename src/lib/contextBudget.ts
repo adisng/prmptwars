@@ -30,6 +30,7 @@ export function hashDataset(csvRawText: string, journalNotes: string): string {
 
 /**
  * Retrieves a cached dataset digest by hash key if present and not expired.
+ * Promotes the entry to most-recently-used position in the Map.
  */
 export function getCachedDatasetDigest(hash: string): string | undefined {
   const entry = datasetDigestCache.get(hash);
@@ -38,6 +39,9 @@ export function getCachedDatasetDigest(hash: string): string | undefined {
     datasetDigestCache.delete(hash);
     return undefined;
   }
+  // Promote on hit for true LRU eviction order
+  datasetDigestCache.delete(hash);
+  datasetDigestCache.set(hash, entry);
   return entry.digest;
 }
 
@@ -45,7 +49,9 @@ export function getCachedDatasetDigest(hash: string): string | undefined {
  * Stores a dataset digest in a bounded LRU/TTL cache keyed by hash.
  */
 export function setCachedDatasetDigest(hash: string, digest: string): void {
-  if (datasetDigestCache.size >= MAX_CACHE_ENTRIES) {
+  if (datasetDigestCache.has(hash)) {
+    datasetDigestCache.delete(hash);
+  } else if (datasetDigestCache.size >= MAX_CACHE_ENTRIES) {
     const oldestKey = datasetDigestCache.keys().next().value;
     if (oldestKey) datasetDigestCache.delete(oldestKey);
   }

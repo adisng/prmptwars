@@ -33,8 +33,9 @@ Browser (ReviewContext, no DB)
 ## Efficiency & Context Guardrails
 
 - **Dynamic Context Budgeting (`src/lib/contextBudget.ts`)**: Allocates char budget from `MODEL_CONTEXT_WINDOW_TOKENS - RESERVED_OUTPUT_TOKENS` (~4 chars/token) across CSV and journal text in both `/api/chat` and `/api/challenge`, preserves head+tail rows with `[... N rows omitted ...]` markers, and trims chat history dynamically (`trimHistoryToBudget`).
-- **Bounded Digest Cache**: SHA-256-keyed LRU/TTL cache (`MAX_CACHE_ENTRIES = 100`, 30m TTL) populated by `/api/analyze` and reused by `/api/chat` and `/api/challenge`.
-- **Render & Bundle Optimization**: `React.memo` on `InsightCard`, `useMemo`/`useCallback` in `AnalysisSection`, and lazy-loaded `react-markdown` via `next/dynamic`.
+- **Bounded Digest Cache (True LRU + TTL)**: SHA-256-keyed cache (`MAX_CACHE_ENTRIES = 100`, 30m TTL) with hit promotion in `src/lib/contextBudget.ts`, populated by `/api/analyze` and reused by `/api/chat` and `/api/challenge`.
+- **Timeout Safety**: `withTimeout` in `src/lib/gemini.ts` clears timers via `.finally()`, and OpenAI-compatible fallbacks use `AbortController` (`12s`).
+- **Render & Bundle Optimization**: `ReviewContext.tsx` splits `ReviewStateContext` and `ReviewActionsContext` (`useReviewActions()` avoids state-driven re-renders), `InsightCard` uses `React.memo`, `AnalysisSection` uses `useMemo`/`useCallback`, and `react-markdown` is lazy-loaded via `next/dynamic`.
 
 ## Setup
 
@@ -68,12 +69,12 @@ Browser (ReviewContext, no DB)
 
 ```bash
 npm run lint          # TypeScript check (tsc --noEmit)
-npm test              # Vitest suite (21 files, 55 tests)
-npm run test:coverage # V8 coverage report
+npm test              # Vitest suite (25 files, 68 tests)
+npm run test:coverage # V8 coverage report (81.48% lines overall; 89.18% lib/)
 npm run build         # Production Next.js build
 ```
 
-- **API routes** (`src/app/api/__tests__/`): `analyze`, `chat`, `challenge`, `plan`, `story`, `routes`
-- **Auth & Security** (`src/lib/__tests__/`, `src/__tests__/`): `auth-guard.test.ts`, `auth.test.ts`, `middleware.test.ts`, `security.test.ts`
-- **Components** (`src/components/__tests__/`): `LoginScreen`, `UploadSection`, `InsightCard`, `ChatSection`, `PlanSection`, `StorySection`, `LoadingScreen`, `BrutalButton`
-- **Utilities** (`src/lib/__tests__/`): `csv`, `schemas`, `sanitize`, `privacy`, `contextBudget`
+- **API routes** (`src/app/api/__tests__/`): `analyze` (incl. guest `403`), `chat`, `challenge`, `plan`, `story`, `health` (auth-gated live check), `routes`
+- **Auth & Security** (`src/lib/__tests__/`, `src/__tests__/`): `auth-guard.test.ts`, `auth.test.ts` (role/JWT/session + open-redirect protection), `middleware.test.ts`, `security.test.ts`
+- **Components** (`src/components/__tests__/`): `LoginScreen`, `UploadSection` (incl. guest mode), `InsightCard`, `ChatSection`, `PlanSection`, `StorySection` (redaction + payload exclusion), `LoadingScreen`, `AnalysisLoader`, `BrutalButton`
+- **State & Utilities** (`src/context/__tests__/`, `src/lib/__tests__/`): `ReviewContext`, `csv`, `gemini` (fallback chain), `sanitize`, `privacy`, `contextBudget`

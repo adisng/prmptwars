@@ -16,7 +16,7 @@ import type {
   ReviewState,
 } from "@/types/review";
 
-interface ReviewContextValue extends ReviewState {
+interface ReviewActions {
   setRawData: (data: RawData) => void;
   setAnalysisResult: (result: AnalysisResult | null) => void;
   updateInsight: (id: string, updated: Partial<InsightItem>) => void;
@@ -27,6 +27,8 @@ interface ReviewContextValue extends ReviewState {
   setShareableStory: (story: string) => void;
   resetAll: () => void;
 }
+
+interface ReviewContextValue extends ReviewState, ReviewActions {}
 
 const initialState: ReviewState = {
   rawData: {
@@ -41,8 +43,15 @@ const initialState: ReviewState = {
   shareableStory: "",
 };
 
-const ReviewContext = createContext<ReviewContextValue | undefined>(undefined);
+const ReviewStateContext = createContext<ReviewState | undefined>(undefined);
+const ReviewActionsContext = createContext<ReviewActions | undefined>(
+  undefined
+);
 
+/**
+ * Provides single-session year-in-review state split into state and actions
+ * contexts so action-only consumers avoid re-rendering on state updates.
+ */
 export function ReviewProvider({ children }: { children: React.ReactNode }) {
   const [rawData, setRawData] = useState<RawData>(initialState.rawData);
   const [analysisResult, setAnalysisResult] = useState<AnalysisResult | null>(
@@ -92,7 +101,7 @@ export function ReviewProvider({ children }: { children: React.ReactNode }) {
     setShareableStory("");
   }, []);
 
-  const value = useMemo(
+  const stateValue = useMemo<ReviewState>(
     () => ({
       rawData,
       analysisResult,
@@ -100,6 +109,19 @@ export function ReviewProvider({ children }: { children: React.ReactNode }) {
       privacyFlags,
       finalPlan,
       shareableStory,
+    }),
+    [
+      rawData,
+      analysisResult,
+      conversationHistory,
+      privacyFlags,
+      finalPlan,
+      shareableStory,
+    ]
+  );
+
+  const actionsValue = useMemo<ReviewActions>(
+    () => ({
       setRawData,
       setAnalysisResult,
       updateInsight,
@@ -110,30 +132,37 @@ export function ReviewProvider({ children }: { children: React.ReactNode }) {
       setShareableStory,
       resetAll,
     }),
-    [
-      rawData,
-      analysisResult,
-      conversationHistory,
-      privacyFlags,
-      finalPlan,
-      shareableStory,
-      updateInsight,
-      addChatMessage,
-      clearChat,
-      togglePrivacy,
-      resetAll,
-    ]
+    [updateInsight, addChatMessage, clearChat, togglePrivacy, resetAll]
   );
 
   return (
-    <ReviewContext.Provider value={value}>{children}</ReviewContext.Provider>
+    <ReviewStateContext.Provider value={stateValue}>
+      <ReviewActionsContext.Provider value={actionsValue}>
+        {children}
+      </ReviewActionsContext.Provider>
+    </ReviewStateContext.Provider>
   );
 }
 
-export function useReview() {
-  const ctx = useContext(ReviewContext);
-  if (!ctx) {
+/**
+ * Returns the full ReviewContext (state + memoized actions).
+ */
+export function useReview(): ReviewContextValue {
+  const state = useContext(ReviewStateContext);
+  const actions = useContext(ReviewActionsContext);
+  if (!state || !actions) {
     throw new Error("useReview must be used within a ReviewProvider");
   }
-  return ctx;
+  return { ...state, ...actions };
+}
+
+/**
+ * Returns only memoized state-mutating actions so consumers avoid state-driven re-renders.
+ */
+export function useReviewActions(): ReviewActions {
+  const actions = useContext(ReviewActionsContext);
+  if (!actions) {
+    throw new Error("useReviewActions must be used within a ReviewProvider");
+  }
+  return actions;
 }

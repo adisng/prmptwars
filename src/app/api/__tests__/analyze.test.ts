@@ -3,11 +3,13 @@ import { NextRequest } from "next/server";
 
 const mockGenerateContent = vi.fn();
 
+const mockRequireSession = vi.fn().mockResolvedValue({
+  session: { id: "user-1", role: "user", name: "Test User" },
+  response: null,
+});
+
 vi.mock("@/lib/auth-guard", () => ({
-  requireSession: vi.fn().mockResolvedValue({
-    session: { id: "user-1", role: "user", name: "Test User" },
-    response: null,
-  }),
+  requireSession: (...args: unknown[]) => mockRequireSession(...args),
 }));
 
 vi.mock("@/lib/gemini", async () => {
@@ -58,5 +60,20 @@ describe("POST /api/analyze", () => {
     });
     const res = await POST(makeReq({ journalNotes: "Some notes." }));
     expect(res.status).toBe(500);
+  });
+
+  it("returns 403 when a guest submits custom data instead of sample data", async () => {
+    mockRequireSession.mockResolvedValueOnce({
+      session: { id: "guest-1", role: "guest", name: "Guest" },
+      response: null,
+    });
+    const res = await POST(
+      makeReq({
+        csvRawText: "date,category,description\n2026-01-01,Work,Custom",
+        journalNotes: "My private custom notes",
+      })
+    );
+    expect(res.status).toBe(403);
+    expect(mockGenerateContent).not.toHaveBeenCalled();
   });
 });
