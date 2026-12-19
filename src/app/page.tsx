@@ -44,13 +44,25 @@ export default function HomePage() {
           <div className="flex flex-wrap items-center gap-3">
             <TabsList aria-label="Workflow steps">
               <TabsTrigger value="upload">1. Upload</TabsTrigger>
-              <TabsTrigger value="analysis" disabled={!analysisResult}>
+              <TabsTrigger
+                value="analysis"
+                disabled={!analysisResult}
+                title={!analysisResult ? "Run analysis first" : undefined}
+              >
                 2. Analysis &amp; Q&amp;A
               </TabsTrigger>
-              <TabsTrigger value="plan" disabled={!analysisResult}>
+              <TabsTrigger
+                value="plan"
+                disabled={!analysisResult}
+                title={!analysisResult ? "Run analysis first" : undefined}
+              >
                 3. Plan
               </TabsTrigger>
-              <TabsTrigger value="share" disabled={!analysisResult}>
+              <TabsTrigger
+                value="share"
+                disabled={!analysisResult}
+                title={!analysisResult ? "Run analysis first" : undefined}
+              >
                 4. Share
               </TabsTrigger>
             </TabsList>
