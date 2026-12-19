@@ -13,8 +13,9 @@ A GenAI-powered web application that transforms a person's or team's year of raw
 
 ## Efficiency & Context Guardrails
 
-- **Context Capping**: `compactDatasetContext` in `src/lib/sanitize.ts` caps follow-up CSV and journal context at 8,000 characters per turn.
-- **History Slicing**: `/api/chat/route.ts` slices `conversationHistory` to the most recent 10 turns (`slice(-10)`) to keep latency and token usage bounded.
+- **Dynamic Context Budgeting (`src/lib/contextBudget.ts`)**: Computes character budget from the model context window minus reserved output tokens (~4 chars/token), splits proportionally across CSV and journal data, preserves head+tail rows with explicit `[... N rows omitted ...]` markers, and trims chat history dynamically to the remaining budget (`trimHistoryToBudget`).
+- **Digest Caching**: `hashDataset`, `getCachedDatasetDigest`, and `setCachedDatasetDigest` provide SHA-256-keyed in-memory caching for dataset digests.
+- **Render Optimization**: `InsightCard` is wrapped in `React.memo`, derived insight groups use `useMemo` in `AnalysisSection.tsx`, and handlers use `useCallback`.
 
 ## Setup
 

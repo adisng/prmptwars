@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useCallback, useMemo } from "react";
 import { ShieldAlert } from "lucide-react";
 import { toast } from "sonner";
 import { useReview } from "@/context/ReviewContext";
@@ -24,7 +24,21 @@ export function AnalysisSection() {
     );
   }
 
-  const handleChallenge = async (insight: InsightItem, pushback: string) => {
+  const groupedInsights = useMemo(() => {
+    const groups = [
+      { key: "pattern", title: "Patterns" },
+      { key: "turning_point", title: "Turning Points" },
+      { key: "blind_spot", title: "Blind Spots" },
+    ] as const;
+    return groups.map((group) => ({
+      ...group,
+      items: (analysisResult?.insights ?? []).filter(
+        (i) => i.category === group.key
+      ),
+    }));
+  }, [analysisResult]);
+
+  const handleChallenge = useCallback(async (insight: InsightItem, pushback: string) => {
     try {
       const res = await fetch("/api/challenge", {
         method: "POST",
@@ -58,7 +72,7 @@ export function AnalysisSection() {
       );
       throw err;
     }
-  };
+  }, [rawData.csvRawText, rawData.journalNotes, updateInsight]);
 
   return (
     <div className="space-y-6">
@@ -81,24 +95,15 @@ export function AnalysisSection() {
         </div>
       </div>
 
-      {(
-        [
-          { key: "pattern", title: "Patterns" },
-          { key: "turning_point", title: "Turning Points" },
-          { key: "blind_spot", title: "Blind Spots" },
-        ] as const
-      ).map((group) => {
-        const items = analysisResult.insights.filter(
-          (i) => i.category === group.key
-        );
-        if (items.length === 0) return null;
+      {groupedInsights.map((group) => {
+        if (group.items.length === 0) return null;
         return (
           <section key={group.key} className="space-y-3">
             <h3 className="text-sm font-semibold uppercase tracking-wider text-emerald-400">
-              {group.title} ({items.length})
+              {group.title} ({group.items.length})
             </h3>
             <div className="grid gap-4">
-              {items.map((item) => (
+              {group.items.map((item) => (
                 <InsightCard
                   key={item.id}
                   item={item}

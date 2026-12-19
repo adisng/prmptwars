@@ -41,7 +41,7 @@ interface InsightCardProps {
   onChallenge: (insight: InsightItem, pushback: string) => Promise<void>;
 }
 
-export function InsightCard({
+export const InsightCard = React.memo(function InsightCard({
   item,
   isPrivate,
   onTogglePrivacy,
@@ -230,4 +230,4 @@ export function InsightCard({
       </Card>
     </motion.div>
   );
-}
+});
