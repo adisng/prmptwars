@@ -3,6 +3,10 @@ import type { AnalysisResult } from "@/types/review";
 
 export const GEMINI_MODEL = "gemini-2.0-flash";
 
+/**
+ * Initializes the server-side Google GenAI client using GEMINI_API_KEY.
+ * Throws if the environment variable is missing.
+ */
 export function getGeminiClient(): GoogleGenAI {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
@@ -116,6 +120,9 @@ export const planResponseSchema = {
   required: ["goals"],
 };
 
+/**
+ * Validates that a parsed Gemini JSON payload matches the AnalysisResult shape.
+ */
 export function validateAnalysisResult(data: unknown): data is AnalysisResult {
   if (!data || typeof data !== "object") return false;
   const obj = data as Record<string, unknown>;
