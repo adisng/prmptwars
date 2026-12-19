@@ -20,6 +20,10 @@ STRICT RULES:
 3. HONESTY OVER CONFIDENCE: When evidence is thin, sparse, or missing for a period or claim, you MUST set "confidence_level" to "low" and provide an explicit "caveat" sentence (e.g., "Based on only 1 data point in March, this pattern is tentative."). Never fabricate certainty.
 4. Aim for 5 to 8 high-signal insights total, covering all three categories where data supports them.`;
 
+/**
+ * POST /api/analyze — Sanitizes CSV/journal inputs, calls Gemini (with fallback)
+ * using analysisResponseSchema, caches the dataset digest, and returns structured insights.
+ */
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();

@@ -1,9 +1,11 @@
 "use client";
 
 import React, { useState } from "react";
+import dynamic from "next/dynamic";
 import { Copy, Check, Download, EyeOff, Share2 } from "lucide-react";
-import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+
+const ReactMarkdown = dynamic(() => import("react-markdown"), { ssr: false });
 import { useReview } from "@/context/ReviewContext";
 import { partitionInsightsByPrivacy } from "@/lib/privacy";
 import { BrutalButton } from "@/components/ui/BrutalButton";

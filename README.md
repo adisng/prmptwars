@@ -17,6 +17,22 @@ A GenAI-powered web application that transforms a person's or team's year of raw
 - **Digest Caching**: `hashDataset`, `getCachedDatasetDigest`, and `setCachedDatasetDigest` provide SHA-256-keyed in-memory caching for dataset digests.
 - **Render Optimization**: `InsightCard` is wrapped in `React.memo`, derived insight groups use `useMemo` in `AnalysisSection.tsx`, and handlers use `useCallback`.
 
+## Architecture & Security
+
+```
+Browser (ReviewContext) ──▶ src/middleware.ts (30 req/min/IP, 1MB cap)
+                                │
+                                ▼
+                     Next.js /api/* Routes
+            (sanitize.ts + contextBudget.ts + gemini.ts)
+                                │
+                                ▼
+         Gemini Flash (3.8-flash → 3.8-flash-lite → 2.5-flash)
+                     └─▶ Groq fallback (llama-3.3-70b-versatile)
+```
+
+- **Known Limitation (Rate Limiting)**: `src/middleware.ts` uses an in-memory per-instance `Map` for rate limiting (`30 req/min` per IP). In multi-instance production deployments, replace this with a shared store such as Redis/Upstash or an edge/WAF limiter (e.g., Cloud Armor or Vercel WAF).
+
 ## Setup
 
 1. Install dependencies:

@@ -9,6 +9,7 @@ import {
   sanitizeShortInput,
   sanitizeText,
 } from "@/lib/sanitize";
+import { getCachedDatasetDigest, hashDataset } from "@/lib/contextBudget";
 
 const CHALLENGE_SYSTEM_PROMPT = `You are the Year-in-Review Analyst responding to a user challenging one of your insights.
 Re-examine the original dataset and the user's pushback.
@@ -17,6 +18,10 @@ You must either:
 - "defended": stand by the original conclusion if the data strongly supports it, citing additional or clearer evidence.
 Be intellectually honest, never sycophantic, and always ground your response in the data.`;
 
+/**
+ * POST /api/challenge — Re-evaluates a challenged insight against the original
+ * dataset and user pushback, returning a structured revised or defended verdict.
+ */
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
@@ -26,6 +31,9 @@ export async function POST(req: NextRequest) {
       body.csvRawText ?? "",
       body.journalNotes ?? ""
     );
+    const cachedDigest = getCachedDatasetDigest(
+      hashDataset(body.csvRawText ?? "", body.journalNotes ?? "")
+    );
 
     if (!insight || !pushback) {
       return NextResponse.json(
@@ -34,7 +42,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const prompt = `Original CSV Data:
+    const prompt = `${cachedDigest ? `Dataset Digest:\n${cachedDigest}\n\n` : ""}Original CSV Data:
 ${csvContext || "(None)"}
 
 Original Journal Notes:

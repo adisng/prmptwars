@@ -10,6 +10,9 @@ const PLAN_SYSTEM_PROMPT = `You are the Year-in-Review Analyst creating a concre
 Based on the finalized insights, generate 3 to 5 specific goals.
 Each goal MUST tie directly to an identified pattern, turning point, or blind spot in the insights, and propose a concrete, measurable action.`;
 
+/**
+ * POST /api/plan — Generates 3–5 concrete next-year goals grounded in finalized insights.
+ */
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();

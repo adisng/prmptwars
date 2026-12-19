@@ -6,6 +6,9 @@ const STORY_SYSTEM_PROMPT = `You are a thoughtful writer compiling a warm, hones
 CRITICAL PRIVACY RULE: You are ONLY given non-private insights. Do not invent or reference any omitted/private topics.
 Write in first person ("I") or second person ("You") — use first person ("This year...") so it reads like a shareable personal or team reflection. Keep it between 200 and 300 words, grounded in the provided insights.`;
 
+/**
+ * POST /api/story — Compiles only non-private insights into a 200–300 word narrative.
+ */
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();

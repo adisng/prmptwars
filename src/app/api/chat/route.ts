@@ -13,6 +13,10 @@ Ground every answer in specific evidence (dates, categories, quotes) from the pr
 If the dataset does not contain enough evidence to answer a question, explicitly say so rather than guessing.
 Keep responses concise, structured, and direct.`;
 
+/**
+ * POST /api/chat — Answers follow-up questions grounded in the budgeted dataset
+ * context, cached digest, prior analysis, and dynamically trimmed chat history.
+ */
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
