@@ -8,8 +8,65 @@ export const GEMINI_FALLBACK_MODELS = [
   "gemini-2.5-flash",
 ];
 
+const GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions";
+const GROQ_MODEL = "llama-3.3-70b-versatile";
+
+async function callGroqFallback(
+  params: Omit<Parameters<GoogleGenAI["models"]["generateContent"]>[0], "model">
+): Promise<{ text: string }> {
+  const groqKey = process.env.GROQ_API_KEY;
+  if (!groqKey) {
+    throw new Error("GROQ_API_KEY is not configured.");
+  }
+
+  const systemInstruction =
+    typeof params.config?.systemInstruction === "string"
+      ? params.config.systemInstruction
+      : "";
+  const isJson = params.config?.responseMimeType === "application/json";
+  const userContent =
+    typeof params.contents === "string"
+      ? params.contents
+      : JSON.stringify(params.contents);
+
+  const res = await fetch(GROQ_API_URL, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${groqKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      model: GROQ_MODEL,
+      temperature: params.config?.temperature ?? 0.3,
+      ...(isJson ? { response_format: { type: "json_object" } } : {}),
+      messages: [
+        ...(systemInstruction
+          ? [
+              {
+                role: "system",
+                content: isJson
+                  ? `${systemInstruction}\nReturn valid JSON only.`
+                  : systemInstruction,
+              },
+            ]
+          : []),
+        { role: "user", content: userContent },
+      ],
+    }),
+  });
+
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`Groq API error (${res.status}): ${errText}`);
+  }
+
+  const data = await res.json();
+  return { text: data.choices?.[0]?.message?.content ?? "" };
+}
+
 /**
- * Calls Gemini with automatic fallback across available Flash models on 503/429/404.
+ * Calls Gemini with automatic fallback across available Flash models on 503/429/404,
+ * and falls back to Groq (if GROQ_API_KEY is set) if all Gemini models fail.
  */
 export async function generateWithFallback(
   ai: GoogleGenAI,
@@ -32,6 +89,10 @@ export async function generateWithFallback(
       }
       throw err;
     }
+  }
+
+  if (process.env.GROQ_API_KEY) {
+    return await callGroqFallback(params);
   }
   throw lastErr;
 }
