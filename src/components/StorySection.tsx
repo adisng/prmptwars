@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { motion } from "framer-motion";
-import { Copy, Check, EyeOff, Share2 } from "lucide-react";
+import { Copy, Check, Download, EyeOff, Share2 } from "lucide-react";
 import { toast } from "sonner";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -65,6 +65,17 @@ export function StorySection() {
     setCopied(true);
     toast.success("Story copied to clipboard");
     setTimeout(() => setCopied(false), 2000);
+  };
+
+  const handleDownload = () => {
+    if (!shareableStory) return;
+    const blob = new Blob([shareableStory], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "year-in-review-story.md";
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   return (
@@ -134,26 +145,36 @@ export function StorySection() {
               <h3 className="text-base font-semibold text-white">
                 Your Year-in-Review Narrative
               </h3>
-              <button
-                type="button"
-                onClick={handleCopy}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-gray-700 bg-[#18221c] px-3 py-1.5 text-xs font-medium text-gray-200 hover:border-emerald-500/50"
-              >
-                {copied ? (
-                  <>
-                    <Check
-                      className="h-3.5 w-3.5 text-emerald-400"
-                      aria-hidden="true"
-                    />
-                    Copied
-                  </>
-                ) : (
-                  <>
-                    <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                    Copy to Clipboard
-                  </>
-                )}
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleDownload}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-gray-700 bg-[#18221c] px-3 py-1.5 text-xs font-medium text-gray-200 hover:border-emerald-500/50"
+                >
+                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                  Download .md
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCopy}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-gray-700 bg-[#18221c] px-3 py-1.5 text-xs font-medium text-gray-200 hover:border-emerald-500/50"
+                >
+                  {copied ? (
+                    <>
+                      <Check
+                        className="h-3.5 w-3.5 text-emerald-400"
+                        aria-hidden="true"
+                      />
+                      Copied
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                      Copy to Clipboard
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
             <div className="prose prose-invert prose-sm max-w-none text-sm leading-relaxed text-gray-200">
               <ReactMarkdown remarkPlugins={[remarkGfm]}>

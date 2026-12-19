@@ -3,6 +3,8 @@ import { GEMINI_MODEL, getGeminiClient } from "@/lib/gemini";
 import { sanitizeShortInput } from "@/lib/sanitize";
 import {
   allocateContextBudget,
+  getCachedDatasetDigest,
+  hashDataset,
   trimHistoryToBudget,
 } from "@/lib/contextBudget";
 
@@ -17,6 +19,9 @@ export async function POST(req: NextRequest) {
     const question = sanitizeShortInput(body.question ?? "");
     const { csvContext, journalContext, remainingHistoryChars } =
       allocateContextBudget(body.csvRawText ?? "", body.journalNotes ?? "");
+    const cachedDigest = getCachedDatasetDigest(
+      hashDataset(body.csvRawText ?? "", body.journalNotes ?? "")
+    );
     const analysisResult = body.analysisResult ?? null;
     const rawHistory = Array.isArray(body.conversationHistory)
       ? body.conversationHistory
@@ -37,7 +42,7 @@ export async function POST(req: NextRequest) {
       )
       .join("\n");
 
-    const prompt = `Original CSV Data:
+    const prompt = `${cachedDigest ? `Dataset Digest:\n${cachedDigest}\n\n` : ""}Original CSV Data:
 ${csvContext || "(None)"}
 
 Original Journal Notes:

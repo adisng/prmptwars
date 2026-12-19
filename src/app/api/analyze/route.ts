@@ -6,6 +6,7 @@ import {
   validateAnalysisResult,
 } from "@/lib/gemini";
 import { sanitizeText } from "@/lib/sanitize";
+import { hashDataset, setCachedDatasetDigest } from "@/lib/contextBudget";
 
 const ANALYSIS_SYSTEM_PROMPT = `You are the Year-in-Review Analyst, an honest, evidence-grounded analytical engine.
 Your job is to transform a person's or team's raw year-in-review data (CSV activity logs and/or freeform journal notes) into a rigorous, truthful reflection.
@@ -61,6 +62,9 @@ ${journalNotes || "(No journal notes provided)"}`;
     if (!validateAnalysisResult(parsed)) {
       throw new Error("Gemini response did not match expected schema.");
     }
+
+    const digestHash = hashDataset(csvRawText, journalNotes);
+    setCachedDatasetDigest(digestHash, parsed.summary);
 
     return NextResponse.json(parsed);
   } catch (err) {
