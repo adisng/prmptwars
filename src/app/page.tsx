@@ -23,10 +23,30 @@ const STEPS: { id: StepId; num: string; label: string }[] = [
 export default function HomePage() {
   const [activeStep, setActiveStep] = useState<StepId>("upload");
   const { analysisResult, resetAll } = useReview();
+  const [testingKeys, setTestingKeys] = useState(false);
+  const [keyStatus, setKeyStatus] = useState<string | null>(null);
 
   const handleStartOver = () => {
     resetAll();
     setActiveStep("upload");
+  };
+
+  const handleImplementationTest = async () => {
+    setTestingKeys(true);
+    setKeyStatus(null);
+    try {
+      const res = await fetch("/api/health");
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        setKeyStatus(`FAIL // ${data.error || "Key check failed"}`);
+      } else {
+        setKeyStatus("OK // API KEYS WORKING");
+      }
+    } catch {
+      setKeyStatus("FAIL // NETWORK ERROR");
+    } finally {
+      setTestingKeys(false);
+    }
   };
 
   return (
@@ -76,6 +96,29 @@ export default function HomePage() {
                 );
               })}
             </nav>
+
+            <BrutalButton
+              type="button"
+              variant="secondary"
+              working={testingKeys}
+              onClick={handleImplementationTest}
+              className="px-3 py-1.5 text-xs"
+            >
+              IMPLEMENTATION TEST
+            </BrutalButton>
+
+            {keyStatus && (
+              <span
+                role="status"
+                className={`border-2 border-ink px-2 py-1 font-mono text-xs font-bold uppercase ${
+                  keyStatus.startsWith("OK")
+                    ? "bg-mint text-ink"
+                    : "bg-hotred text-white"
+                }`}
+              >
+                {keyStatus}
+              </span>
+            )}
 
             {analysisResult && (
               <BrutalButton
