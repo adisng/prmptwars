@@ -1,9 +1,10 @@
 import { GoogleGenAI, Type } from "@google/genai";
 import type { AnalysisResult } from "@/types/review";
 
-export const GEMINI_MODEL = "gemini-3.8-flash-lite";
+export const GEMINI_MODEL =
+  process.env.GEMINI_MODEL || "gemini-3.8-flash-lite";
 export const GEMINI_FALLBACK_MODELS = [
-  "gemini-3.8-flash-lite",
+  GEMINI_MODEL,
   "gemini-3.8-flash",
   "gemini-2.5-flash",
 ];
@@ -20,7 +21,7 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
 }
 
 const GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions";
-const GROQ_MODEL = "llama-3.1-8b-instant";
+const GROQ_MODEL = process.env.GROQ_MODEL || "llama-3.1-8b-instant";
 
 async function callGroqFallback(
   params: Omit<Parameters<GoogleGenAI["models"]["generateContent"]>[0], "model">
