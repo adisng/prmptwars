@@ -1,12 +1,23 @@
 import { GoogleGenAI, Type } from "@google/genai";
 import type { AnalysisResult } from "@/types/review";
 
-export const GEMINI_MODEL = "gemini-3.8-flash";
+export const GEMINI_MODEL = "gemini-3.8-flash-lite";
 export const GEMINI_FALLBACK_MODELS = [
-  "gemini-3.8-flash",
   "gemini-3.8-flash-lite",
+  "gemini-3.8-flash",
   "gemini-2.5-flash",
 ];
+
+const MODEL_TIMEOUT_MS = 12_000;
+
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return Promise.race([
+    promise,
+    new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error(`503 Model timeout after ${ms}ms`)), ms)
+    ),
+  ]);
+}
 
 const GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions";
 const GROQ_MODEL = "llama-3.3-70b-versatile";
@@ -75,7 +86,10 @@ export async function generateWithFallback(
   let lastErr: unknown;
   for (const model of GEMINI_FALLBACK_MODELS) {
     try {
-      return await ai.models.generateContent({ ...params, model });
+      return await withTimeout(
+        ai.models.generateContent({ ...params, model }),
+        MODEL_TIMEOUT_MS
+      );
     } catch (err) {
       lastErr = err;
       const msg = err instanceof Error ? err.message : String(err);
