@@ -25,7 +25,6 @@ export function LoadingScreen() {
       if (sessionStorage.getItem(SESSION_KEY) === "1") {
         return;
       }
-      sessionStorage.setItem(SESSION_KEY, "1");
     } catch {
       // Ignore sessionStorage errors in restricted environments
     }
@@ -41,6 +40,9 @@ export function LoadingScreen() {
     if (prefersReduced) {
       setProgress(100);
       const timer = setTimeout(() => {
+        try {
+          sessionStorage.setItem(SESSION_KEY, "1");
+        } catch {}
         setVisible(false);
         document.getElementById("main-content")?.focus();
       }, 300);
@@ -61,6 +63,9 @@ export function LoadingScreen() {
     }, 1800);
 
     const removeTimer = setTimeout(() => {
+      try {
+        sessionStorage.setItem(SESSION_KEY, "1");
+      } catch {}
       setVisible(false);
       document.getElementById("main-content")?.focus();
     }, 2200);
