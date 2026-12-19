@@ -4,12 +4,12 @@ import {
   generateWithFallback,
   getGeminiClient,
 } from "@/lib/gemini";
+import { sanitizeShortInput, sanitizeText } from "@/lib/sanitize";
 import {
-  compactDatasetContext,
-  sanitizeShortInput,
-  sanitizeText,
-} from "@/lib/sanitize";
-import { getCachedDatasetDigest, hashDataset } from "@/lib/contextBudget";
+  allocateContextBudget,
+  getCachedDatasetDigest,
+  hashDataset,
+} from "@/lib/contextBudget";
 import { ChallengeRequestSchema } from "@/lib/schemas";
 import { requireSession } from "@/lib/auth-guard";
 
@@ -40,7 +40,7 @@ export async function POST(req: NextRequest) {
     const body = parsedBody.data;
     const insight = body.insight;
     const pushback = sanitizeShortInput(body.pushback);
-    const { csvContext, journalContext } = compactDatasetContext(
+    const { csvContext, journalContext } = allocateContextBudget(
       body.csvRawText ?? "",
       body.journalNotes ?? ""
     );

@@ -175,7 +175,7 @@ export default function HomePage() {
                 type="button"
                 onClick={handleSignOut}
                 aria-label="Sign out"
-                className="inline-flex items-center gap-1 border-2 border-ink bg-paper px-2 py-0.5 font-mono text-[11px] font-bold uppercase text-ink hover:bg-hotred hover:text-white"
+                className="inline-flex min-h-[44px] items-center gap-1 border-2 border-ink bg-paper px-3 py-1 font-mono text-xs font-bold uppercase text-ink hover:bg-hotred hover:text-white"
               >
                 <LogOut className="h-3 w-3" aria-hidden="true" />
                 Sign out

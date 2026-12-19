@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
+import { requireSession } from "@/lib/auth-guard";
 import { generateWithFallback, getGeminiClient } from "@/lib/gemini";
 
 /**
- * GET /api/health — Tests configured AI API keys with a minimal prompt
- * without exposing any secret values.
+ * GET /api/health — Reports which AI providers are configured.
+ * Only runs a live minimal AI ping when called with an authenticated session
+ * to prevent unauthenticated quota abuse.
  */
 export async function GET() {
   const configured = {
@@ -19,6 +21,15 @@ export async function GET() {
     );
   }
 
+  const auth = await requireSession();
+  if (auth.response) {
+    return NextResponse.json({
+      ok: true,
+      configured,
+      liveCheck: false,
+    });
+  }
+
   try {
     const ai = getGeminiClient();
     const res = await generateWithFallback(ai, {
@@ -28,6 +39,7 @@ export async function GET() {
     return NextResponse.json({
       ok: Boolean(res.text),
       configured,
+      liveCheck: true,
       reply: (res.text ?? "").trim().slice(0, 40),
     });
   } catch (err) {
