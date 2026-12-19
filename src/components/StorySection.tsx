@@ -115,6 +115,7 @@ export function StorySection() {
         </Card>
       )}
 
+      <div aria-live="polite">
       {!loading && shareableStory && (
         <motion.div
           initial={{ opacity: 0 }}
@@ -162,6 +163,7 @@ export function StorySection() {
           </Card>
         </motion.div>
       )}
+      </div>
     </div>
   );
 }

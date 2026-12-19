@@ -81,6 +81,7 @@ export function PlanSection() {
         </div>
       )}
 
+      <div aria-live="polite">
       {!loading && finalPlan.length > 0 && (
         <div className="grid gap-4 md:grid-cols-2">
           {finalPlan.map((goal, idx) => (
@@ -114,6 +115,7 @@ export function PlanSection() {
           ))}
         </div>
       )}
+      </div>
     </div>
   );
 }

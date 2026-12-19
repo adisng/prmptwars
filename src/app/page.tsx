@@ -23,6 +23,12 @@ export default function HomePage() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-emerald-500 focus:px-3 focus:py-1.5 focus:text-xs focus:font-semibold focus:text-black"
+      >
+        Skip to main content
+      </a>
       <Tabs
         value={activeTab}
         onValueChange={(v) => setActiveTab(v as TabId)}
@@ -80,7 +86,7 @@ export default function HomePage() {
           </div>
         </header>
 
-        <main>
+        <main id="main-content">
           <TabsContent value="upload">
             <UploadSection
               onAnalysisComplete={() => setActiveTab("analysis")}

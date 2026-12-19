@@ -184,6 +184,7 @@ export const InsightCard = React.memo(function InsightCard({
         </div>
 
         <p
+          aria-describedby={item.caveat ? `caveat-${item.id}` : undefined}
           className={`text-sm font-medium leading-relaxed text-white ${
             isPrivate ? "line-through decoration-gray-500" : ""
           }`}
@@ -197,7 +198,10 @@ export const InsightCard = React.memo(function InsightCard({
         </div>
 
         {item.caveat && (
-          <div className="mt-2 flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-950/20 p-2.5 text-xs text-amber-200">
+          <div
+            id={`caveat-${item.id}`}
+            className="mt-2 flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-950/20 p-2.5 text-xs text-amber-200"
+          >
             <AlertTriangle
               className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-400"
               aria-hidden="true"
